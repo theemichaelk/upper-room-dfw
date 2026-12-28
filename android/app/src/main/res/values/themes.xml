@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.UpperRoomDFW" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#0C4A6E</item>
+    </style>
+</resources>

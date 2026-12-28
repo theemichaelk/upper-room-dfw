@@ -20,3 +20,14 @@ server/data/*.db-wal
 /ensure-admins.js
 /main.css
 /main.js
+# Upper Room DFW Mobile/PWA Suite build & runtime artifacts
+backend/node_modules/
+backend/data/*.db
+backend/data/*.db-*
+backend/.env
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks
