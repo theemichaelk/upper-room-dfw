@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>Upper Room DFW</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.upperroomdfw.app</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>API_BASE_URL</key>
+    <string>https://api.upperroomdfw.com</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Upper Room DFW uses your microphone for hands-free church search and prayer requests.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Upper Room DFW uses speech recognition to understand your voice commands.</string>
+</dict>
+</plist>

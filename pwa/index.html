@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>The Upper Room DFW — Local Church & Ministry App</title>
+  <meta name="theme-color" content="#0369a1" />
+  <meta name="description" content="Discover verified churches, ministries, worship events, and prayer communities across Dallas-Fort Worth." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-row">
+      <img src="icons/logo.png" alt="The Upper Room DFW Logo" class="brand-logo" />
+      <div>
+        <div class="brand-title serif">The Upper Room DFW</div>
+        <div class="brand-sub">Dallas–Fort Worth Faith Directory</div>
+      </div>
+    </div>
+    <button class="mic-pill" id="topVoiceBtn" title="Voice Assistant">🎙️ Voice</button>
+  </header>
+
+  <main>
+    <!-- TAB 1: HOME / DISCOVER -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="hero-card">
+        <span class="hero-badge">EST. 2017 · FREE FOR FAMILIES FOREVER</span>
+        <h1>Find Your Spiritual Home in DFW</h1>
+        <p>Explore verified churches, worship nights, bilingual congregations, youth ministries, and live prayer across Dallas–Fort Worth.</p>
+        <div class="stats-grid" id="heroStats">
+          <div class="stat-box"><div class="stat-val" id="statChurches">105</div><div class="stat-lbl">Verified Listings</div></div>
+          <div class="stat-box"><div class="stat-val" id="statAreas">16</div><div class="stat-lbl">DFW Cities</div></div>
+          <div class="stat-box"><div class="stat-val">12,840+</div><div class="stat-lbl">Families Served</div></div>
+          <div class="stat-box"><div class="stat-val">4.8 ★</div><div class="stat-lbl">Google Rating</div></div>
+        </div>
+      </div>
+
+      <div class="section-hdr">
+        <h2>Explore by DFW City</h2>
+        <button class="link-btn" data-nav="directory">View All →</button>
+      </div>
+      <div class="chips-row" id="homeAreaChips"></div>
+
+      <div class="section-hdr">
+        <h2>Featured Churches &amp; Ministries</h2>
+        <button class="link-btn" data-nav="directory">Directory →</button>
+      </div>
+      <div class="cards-grid" id="featuredChurches"></div>
+
+      <div class="section-hdr">
+        <h2>DFW Faith Insights &amp; Resources</h2>
+      </div>
+      <div class="cards-grid" id="resourcesGrid"></div>
+    </section>
+
+    <!-- TAB 2: DIRECTORY -->
+    <section id="tab-directory" class="tab-panel">
+      <div class="search-bar">
+        <input type="search" id="dirSearch" class="input" placeholder="Search church name, city, denomination, or style..." />
+        <select id="dirArea" class="select"><option value="All">All DFW Cities</option></select>
+        <select id="dirDenom" class="select"><option value="All">All Denominations</option></select>
+      </div>
+      <div class="chips-row" id="dirCategoryChips"></div>
+      <div class="chips-row" id="dirTagChips"></div>
+      <div class="meta-line" id="dirCount" style="margin-bottom:10px;">Loading verified listings...</div>
+      <div class="cards-grid" id="directoryGrid"></div>
+    </section>
+
+    <!-- TAB 3: EVENTS & PRAYER WALL -->
+    <section id="tab-events_prayer" class="tab-panel">
+      <div class="segmented">
+        <button class="seg-btn active" data-sub="events">Worship &amp; Events</button>
+        <button class="seg-btn" data-sub="prayer">DFW Prayer Wall</button>
+      </div>
+      <div id="sub-events">
+        <div class="cards-grid" id="eventsGrid"></div>
+      </div>
+      <div id="sub-prayer" style="display:none;">
+        <div class="card" style="margin-bottom:14px;">
+          <h3 class="serif" style="color:var(--sky-deep);">Share a Prayer Request</h3>
+          <textarea id="prayerText" class="textarea" rows="3" placeholder="How can Dallas-Fort Worth believers pray with you today?"></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="prayerArea" class="select" style="flex:1;">
+              <option>Dallas</option><option>Fort Worth</option><option>Arlington</option>
+              <option>Plano</option><option>Frisco</option><option>Irving</option><option>DFW</option>
+            </select>
+            <select id="prayerCat" class="select" style="flex:1;">
+              <option>Family</option><option>Healing</option><option>Guidance</option>
+              <option>Ministry</option><option>Gratitude</option>
+            </select>
+          </div>
+          <label style="font-size:0.84rem; color:var(--muted); display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="prayerAnon" /> Post anonymously
+          </label>
+          <button class="btn btn-primary" id="submitPrayerBtn">Post to Prayer Wall</button>
+        </div>
+        <div class="cards-grid" id="prayersGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SAVED & VISITS -->
+    <section id="tab-saved" class="tab-panel">
+      <div class="section-hdr"><h2>Saved Churches &amp; Ministries</h2></div>
+      <div id="savedContent" class="cards-grid"></div>
+      <div class="section-hdr"><h2>Planned Sunday Visits</h2></div>
+      <div id="visitsContent" class="cards-grid"></div>
+    </section>
+
+    <!-- TAB 5: PROFILE & VOICE -->
+    <section id="tab-profile" class="tab-panel">
+      <div class="voice-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <h2 class="serif" style="font-size:1.25rem;">Upper Room Voice Assistant</h2>
+            <p style="font-size:0.82rem; color:var(--sky-light); margin-top:4px;">Ask for churches by city, style, or denomination, explore events, or post a prayer.</p>
+          </div>
+          <button class="btn" style="background:#f59e0b; color:#0f172a;" id="voiceMicBtn">🎙️ Speak</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <input type="text" id="voiceInput" class="input" placeholder="e.g., Find bilingual churches in Irving" />
+          <button class="btn" style="background:#38bdf8; color:#0c4a6e;" id="voiceSendBtn">Run</button>
+        </div>
+        <div class="chips-row" style="margin-top:10px; margin-bottom:0;">
+          <button class="chip voice-sample">Find bilingual churches in Irving</button>
+          <button class="chip voice-sample">Show Baptist churches in Arlington</button>
+          <button class="chip voice-sample">Upcoming worship nights in Dallas</button>
+          <button class="chip voice-sample">Pray for peace for DFW families</button>
+        </div>
+        <div class="voice-reply" id="voiceReply" style="display:none;"></div>
+      </div>
+
+      <div class="card" id="authCard">
+        <h3 class="serif" style="color:var(--sky-deep);" id="authHeading">Sign In to Sync Favorites &amp; Visits</h3>
+        <div id="authLoggedOut">
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+            <input type="email" id="loginEmail" class="input" placeholder="Email" value="member@upperroomdfw.com" />
+            <input type="password" id="loginPass" class="input" placeholder="Password" value="UpperRoomDFW2026!" />
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-primary" id="loginBtn" style="flex:1;">Sign In</button>
+              <button class="btn btn-outline" id="demoLoginBtn">Demo Member</button>
+            </div>
+          </div>
+        </div>
+        <div id="authLoggedIn" style="display:none;">
+          <p class="meta-line" id="profileInfo" style="margin:6px 0 12px;"></p>
+          <button class="btn btn-outline" id="logoutBtn">Sign Out</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h3 class="serif" style="color:var(--sky-deep);">About The Upper Room DFW</h3>
+        <p class="desc">The trusted local directory for churches, ministries, and faith communities across Dallas, Fort Worth, Arlington, Plano, Frisco, and 16+ North Texas cities. Operated by TSBR Enterprises.</p>
+        <p class="meta-line">📍 Dallas, TX 76040 · 📞 (682) 358-3942 · 🌐 upperroomdfw.com</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home"><span class="ico">🏠</span>Discover</button>
+    <button class="nav-btn" data-tab="directory"><span class="ico">⛪</span>Directory</button>
+    <button class="nav-btn" data-tab="events_prayer"><span class="ico">🙏</span>Events</button>
+    <button class="nav-btn" data-tab="saved"><span class="ico">❤️</span>Saved</button>
+    <button class="nav-btn" data-tab="profile"><span class="ico">🎙️</span>Profile</button>
+  </nav>
+
+  <div class="modal-backdrop" id="churchModal">
+    <div class="modal" id="churchModalBody"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
