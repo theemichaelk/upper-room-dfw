@@ -14,6 +14,24 @@ val localProperties = Properties().apply {
 fun prop(key: String, fallback: String): String =
     localProperties.getProperty(key)?.let { "\"$it\"" } ?: "\"$fallback\""
 
+// Release signing: environment variables win, then a gitignored android/keystore.properties.
+// No keystore or password is ever committed.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun signingValue(envName: String, propName: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: keystoreProperties.getProperty(propName)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("UR_ANDROID_KEYSTORE", "storeFile")
+val releaseStorePassword = signingValue("UR_ANDROID_KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = signingValue("UR_ANDROID_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingValue("UR_ANDROID_KEY_PASSWORD", "keyPassword")
+val hasReleaseSigning =
+    listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.upperroomdfw.app"
     compileSdk = 35
@@ -28,10 +46,32 @@ android {
         buildConfigField("String", "API_BASE_URL", prop("api.base.url", "http://10.0.2.2:4100"))
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // Production API. Override with api.base.url.release in android/local.properties.
             buildConfigField("String", "API_BASE_URL", prop("api.base.url.release", "https://api.upperroomdfw.com"))
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
