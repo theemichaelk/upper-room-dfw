@@ -109,24 +109,26 @@ function escapeRe(s) {
 
 /** Remove prior baked telemetry / body blocks (marker-delimited) before re-injecting. */
 function stripOldTelemetry(html) {
-  const closed = new RegExp(`${escapeRe(MARKER)}[\\s\\S]*?${escapeRe(MARKER_CLOSE)}`, 'gi');
-  if (closed.test(html)) html = html.replace(closed, '');
+  const closed = new RegExp(`\\r?\\n?${escapeRe(MARKER)}[\\s\\S]*?${escapeRe(MARKER_CLOSE)}[ \\t]*\\r?\\n?`, 'gi');
+  if (closed.test(html)) html = html.replace(closed, '\n');
   else if (html.includes(MARKER)) {
-    html = html.replace(/<!-- urdfw-telemetry:v1 -->[\s\S]*?(?=<meta|<link|<script|<\/head>)/i, '');
+    html = html.replace(/\r?\n?<!-- urdfw-telemetry:v1 -->[\s\S]*?(?=<meta|<link|<script|<\/head>)/i, '\n');
   }
-  const bodyClosed = new RegExp(`${escapeRe(BODY_MARKER)}[\\s\\S]*?${escapeRe(BODY_MARKER_CLOSE)}`, 'gi');
-  html = html.replace(bodyClosed, '');
+  const bodyClosed = new RegExp(`\\r?\\n?${escapeRe(BODY_MARKER)}[\\s\\S]*?${escapeRe(BODY_MARKER_CLOSE)}[ \\t]*\\r?\\n?`, 'gi');
+  html = html.replace(bodyClosed, '\n');
   /* Orphan GTM/GA from bad deploys (e.g. GTM-REBUILD) left outside markers */
   html = html.replace(/<script[^>]*>[\s\S]*?googletagmanager\.com\/gtm\.js[\s\S]*?<\/script>\s*/gi, '');
   html = html.replace(/<noscript>\s*<iframe[^>]*googletagmanager\.com\/ns\.html[^>]*>[\s\S]*?<\/noscript>\s*/gi, '');
   html = html.replace(/<script[^>]*src=["'][^"']*gtag\/js\?id=G-[^"']+["'][^>]*>\s*<\/script>\s*/gi, '');
   html = html.replace(/<script>\s*window\.dataLayer\s*=\s*window\.dataLayer[\s\S]*?gtag\('config'[\s\S]*?<\/script>\s*/gi, '');
+  // Collapse excessive blank lines accumulated in <head> or immediately after <body>
+  html = html.replace(/(\r?\n[ \t]*){3,}/g, '\n\n');
   return html;
 }
 
 function injectTelemetry(html) {
   html = stripOldTelemetry(html);
-  const headBlock = buildTelemetryHeadBlock(siteSettings) || (MARKER + '\n' + MARKER_CLOSE + '\n');
+  const headBlock = (buildTelemetryHeadBlock(siteSettings) || (MARKER + '\n' + MARKER_CLOSE)).trimEnd();
 
   if (/<meta[^>]+name=["']viewport["']/i.test(html)) {
     html = html.replace(/<meta[^>]+name=["']viewport["'][^>]*>/i, (match) => match + '\n' + headBlock);
@@ -135,7 +137,7 @@ function injectTelemetry(html) {
   }
 
   /* Always inject body block after <body> so custom body HTML can be added/cleared */
-  const bodyBlock = buildTelemetryBodyBlock(siteSettings);
+  const bodyBlock = (buildTelemetryBodyBlock(siteSettings) || '').trimEnd();
   if (bodyBlock) {
     html = html.replace(/<body([^>]*)>/i, (m) => m + '\n' + bodyBlock);
   }

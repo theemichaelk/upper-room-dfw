@@ -10,8 +10,9 @@ const STATIC = path.join(OUT, 'static');
 const COMPUTE = path.join(OUT, 'compute', 'default');
 
 const STATIC_EXCLUDE = new Set([
-  'node_modules', '.git', '.amplify-hosting', 'server', 'scripts', 'deploy',
-  '.env', '.env.example', '.vscode', 'package-lock.json',
+  'node_modules', '.git', '.agents', '.gemini', '.github', '.amplify-hosting', 'server', 'scripts', 'deploy', 'docs', 'cli', 'mcp', 'tools',
+  'upperroom-dfw-mobile', '.env', '.env.example', '.env.floci', '.urdfw-session', '.vscode', 'package-lock.json',
+  'AGENTS.md', 'README.md', 'PRODUCTION_CHECKLIST.md', 'docker-compose.floci.yml', 'Dockerfile', 'amplify.yml',
 ]);
 const STATIC_SKIP_FILES = new Set([
   'deploy-manifest.json',
@@ -93,7 +94,10 @@ const ENV_KEYS = [
   'PAYPAL_API_USERNAME', 'PAYPAL_API_PASSWORD', 'PAYPAL_API_SIGNATURE',
   'DB_BACKUP_BUCKET', 'DB_BACKUP_KEY', 'DB_BACKUP_INTERVAL_MS',
   'RECAPTCHA_SITE_KEY', 'RECAPTCHA_SECRET_KEY', 'DATABASE_PATH',
-  'CLOUDFRONT_DIST_ID', 'CLOUDFLARE_ZONE_ID', 'CLOUDFLARE_API_TOKEN', 'TELEMETRY_WEBHOOK_SECRET',
+  'CLOUDFRONT_DIST_ID', 'CLOUDFLARE_ZONE_ID', 'CLOUDFLARE_API_TOKEN', 'TELEMETRY_WEBHOOK_SECRET', 'URDFW_API_KEY',
+  'GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_REASONING_MODEL', 'GEMINI_IMAGE_MODEL', 'GEMINI_TTS_MODEL',
+  'OPENROUTER_API_KEY', 'OPENROUTER_MODEL',
+  'FAL_API_KEY', 'FAL_IMAGE_MODEL', 'FAL_AUDIO_MODEL',
 ];
 const envLines = ENV_KEYS.filter((k) => process.env[k]).map((k) => `${k}=${process.env[k]}`);
 if (!envLines.some((l) => l.startsWith('DATABASE_PATH='))) {

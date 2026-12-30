@@ -3,6 +3,7 @@ const { integrationConfig } = require('./integrations');
 const { isStripeEnabled } = require('./stripe');
 
 const PROVIDERS = ['mailchimp', 'vbout', 'acumbamail'];
+const MEMBER_PROVIDERS = ['mailchimp', 'vbout', 'acumbamail', 'gemini', 'openrouter', 'fal'];
 
 function maskKey(val) {
   if (!val || typeof val !== 'string') return '';
@@ -108,7 +109,7 @@ function getMemberIntegrations(db, clientId) {
   const data = parseClientData(row);
   const stored = data.integrations || {};
   const out = {};
-  for (const p of PROVIDERS) {
+  for (const p of MEMBER_PROVIDERS) {
     const s = stored[p] || {};
     out[p] = {
       enabled: !!s.enabled,
@@ -122,7 +123,7 @@ function getMemberIntegrations(db, clientId) {
 }
 
 function setMemberIntegration(db, clientId, provider, patch) {
-  if (!PROVIDERS.includes(provider)) return { ok: false, error: 'Unknown provider' };
+  if (!MEMBER_PROVIDERS.includes(provider)) return { ok: false, error: 'Unknown provider' };
   const row = getClientRow(db, clientId);
   if (!row) return { ok: false, error: 'Client not found' };
   const data = parseClientData(row);

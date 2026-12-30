@@ -1,0 +1,28 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "Upper Room DFW",
+  "name_for_model": "upper_room_dfw",
+  "description_for_human": "Search 89+ verified Dallas–Fort Worth churches, ask the grounded DFW faith concierge, explore local worship events, and automate church directory workflows.",
+  "description_for_model": "Verified Dallas–Fort Worth church directory, Ask US grounded concierge, DFW events calendar, Official CLI (urdfw / /api/cli), and automation API. Use public endpoints or `urdfw <cmd> --json` for searching DFW churches, answering local faith community questions, and listing events. Use X-API-Key or Bearer JWT for admin approvals, SEO copilot, AI Studio, church discovery, and outbound webhooks.",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://upperroomdfw.com/api/openapi.json",
+    "is_user_authenticated": false
+  },
+  "cli": {
+    "primary_agent_cli": "agy",
+    "primary_agent_command": "agy -p \"<prompt>\" --model gemini-4-carbon-low --output-format json --disable-slash-commands",
+    "binary": "urdfw",
+    "entry": "cli/urdfw.js",
+    "manifest": "https://upperroomdfw.com/api/cli",
+    "json_flag": "--json"
+  },
+  "llms_txt": "https://upperroomdfw.com/llms.txt",
+  "llms_full_txt": "https://upperroomdfw.com/llms-full.txt",
+  "logo_url": "https://upperroomdfw.com/images/logo-upper-room-dfw.png",
+  "contact_email": "michaelk@tsbrenterprises.com",
+  "legal_info_url": "https://upperroomdfw.com/privacy.html"
+}

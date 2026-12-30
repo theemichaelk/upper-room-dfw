@@ -198,7 +198,10 @@ function renderDirectoryGrid(data) {
     const tags = listingTags(church);
     let badgeHTML = '';
     let matchedHTML = '';
-    if (church._relevance > 0 && church._matchedKeywords && church._matchedKeywords.length) {
+    if (church._semanticScore > 0) {
+      const label = church._semanticSource === 'pinecone' ? 'Upper Room DFW Match' : 'Smart Match';
+      badgeHTML = `<span class="absolute bottom-3 right-3 px-2 py-0.5 text-[10px] font-bold bg-sky-700 text-white rounded-full shadow">${label}</span>`;
+    } else if (church._relevance > 0 && church._matchedKeywords && church._matchedKeywords.length) {
       badgeHTML = `<span class="absolute bottom-3 right-3 px-2 py-0.5 text-[10px] font-bold bg-emerald-600 text-white rounded-full shadow">Match +${Math.round(church._relevance)}</span>`;
       matchedHTML = `<div class="text-[10px] text-emerald-700 mt-1 font-medium">Matched: ${church._matchedKeywords.map(escHtml).join(', ')}</div>`;
     }
@@ -441,6 +444,46 @@ function waitForPlatform() {
   });
 }
 
+let semanticSearchTimer = null;
+let semanticSearchSeq = 0;
+
+function scheduleSemanticEnhancement(query, area, category, currentCount) {
+  clearTimeout(semanticSearchTimer);
+  const q = (query || '').trim();
+  const isNaturalQuery = q.split(/\s+/).length >= 2 || (q.length >= 4 && currentCount === 0);
+  if (!isNaturalQuery) return;
+
+  const seq = ++semanticSearchSeq;
+  semanticSearchTimer = setTimeout(async () => {
+    try {
+      const params = new URLSearchParams({ q, topK: '12' });
+      if (area) params.set('area', area);
+      if (category) params.set('category', category);
+      const res = await fetch('/api/listings/semantic-search?' + params.toString());
+      if (!res.ok || seq !== semanticSearchSeq) return;
+      const data = await res.json();
+      if (!data?.ok || !Array.isArray(data.results) || !data.results.length || seq !== semanticSearchSeq) return;
+
+      // Only replace/augment when local keyword search found fewer than 3 hits or Upper Room DFW Cloud Search returned live reranked hits
+      if (currentCount === 0 || data.source === 'pinecone') {
+        filteredData = data.results.map((item) => ({
+          ...item,
+          _semanticScore: item._score || 0.5,
+          _semanticSource: data.source,
+        }));
+        renderDirectoryGrid(filteredData);
+        updateMapForFilters(filteredData.map((c) => c.id));
+        const summary = document.getElementById('results-summary');
+        if (summary) {
+          summary.textContent = data.source === 'pinecone'
+            ? `Semantic AI matches for "${q}"`
+            : `Smart relevance matches for "${q}"`;
+        }
+      }
+    } catch { /* keep local filter results */ }
+  }, 260);
+}
+
 function platformFilterAndRender() {
   const P = window.URDFWPlatform;
   if (!P || !P.filterListings) {
@@ -463,11 +506,13 @@ function platformFilterAndRender() {
     const { score, matched } = scoreListing(ch, keywords);
     ch._relevance = score;
     ch._matchedKeywords = matched;
+    ch._semanticScore = 0;
   });
   currentFilters.sort = document.getElementById('sort-filter')?.value || 'relevance';
   sortFilteredData(keywords);
   renderDirectoryGrid(filteredData);
   updateMapForFilters(filteredData.map((c) => c.id));
+  scheduleSemanticEnhancement(searchInput?.value || '', P.searchState.facets.area, P.searchState.facets.category, filteredData.length);
 }
 
 function applyUrlParams() {
@@ -661,6 +706,76 @@ async function initDirectory() {
     else applyFilters();
     scrollToResults();
   };
+
+  // End-user "Ask DFW Church AI" grounded concierge (Upper Room DFW AI Engine)
+  const askForm = document.getElementById('ask-ai-form');
+  const askInput = document.getElementById('ask-ai-input');
+  const askBtn = document.getElementById('ask-ai-btn');
+  const askOutput = document.getElementById('ask-ai-output');
+  if (askForm && askInput && askOutput) {
+    askForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = askInput.value.trim();
+      if (!q) return;
+      const origHtml = askBtn ? askBtn.innerHTML : '';
+      if (askBtn) { askBtn.disabled = true; askBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Thinking…'; }
+      askOutput.classList.remove('hidden');
+      askOutput.textContent = 'Searching verified DFW churches and guides…';
+
+      try {
+        const area = document.getElementById('area-filter')?.value || '';
+        const res = await fetch('/api/platform/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, area: area || undefined }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Could not answer right now.');
+
+        askOutput.textContent = '';
+        const summaryP = document.createElement('p');
+        summaryP.className = 'text-sm text-slate-800 leading-relaxed';
+        summaryP.textContent = data.summary || '';
+        askOutput.appendChild(summaryP);
+
+        if (Array.isArray(data.churches) && data.churches.length) {
+          const row = document.createElement('div');
+          row.className = 'mt-3 flex flex-wrap gap-2';
+          data.churches.slice(0, 4).forEach((c) => {
+            const a = document.createElement('a');
+            a.href = c.href || ('churches/' + encodeURIComponent(c.slug) + '.html');
+            a.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-sky-200 hover:border-sky-400 rounded-xl text-xs font-semibold text-sky-800 shadow-sm';
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-church text-sky-600';
+            a.append(icon, document.createTextNode(`${c.name} (${c.area || 'DFW'})`));
+            row.appendChild(a);
+          });
+          askOutput.appendChild(row);
+        }
+
+        if (Array.isArray(data.blog) && data.blog.length) {
+          const guides = document.createElement('div');
+          guides.className = 'mt-2.5 flex flex-wrap items-center gap-2 text-xs text-slate-500';
+          const lbl = document.createElement('span');
+          lbl.className = 'font-semibold text-slate-600';
+          lbl.textContent = 'Guides:';
+          guides.appendChild(lbl);
+          data.blog.slice(0, 2).forEach((b) => {
+            const a = document.createElement('a');
+            a.href = b.href || ('blog/' + encodeURIComponent(b.slug) + '.html');
+            a.className = 'text-sky-700 hover:underline';
+            a.textContent = b.title || '';
+            guides.appendChild(a);
+          });
+          askOutput.appendChild(guides);
+        }
+      } catch (err) {
+        askOutput.textContent = err.message || 'Search assistant is temporarily unavailable.';
+      } finally {
+        if (askBtn) { askBtn.disabled = false; askBtn.innerHTML = origHtml; }
+      }
+    });
+  }
 
   updateStatsUI(churchesData.length, (filteredData.length || churchesData.length));
 }

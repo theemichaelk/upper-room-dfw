@@ -232,6 +232,53 @@
       churchGrid.closest('section')?.classList.remove('hidden');
     }
 
+    // Progressive semantic 404 rescue via Upper Room DFW Search Engine
+    if (churchGrid && attempted) {
+      fetch('/api/platform/404-suggest?path=' + encodeURIComponent(attempted))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data?.ok) return;
+          const semChurches = Array.isArray(data.churches) ? data.churches : [];
+          const semBlog = Array.isArray(data.blog) ? data.blog : [];
+          if (!semChurches.length && !semBlog.length) return;
+          if (!churchMatches.length || data.source === 'pinecone') {
+            churchGrid.textContent = '';
+            semChurches.slice(0, 4).forEach((c) => {
+              const a = document.createElement('a');
+              a.href = prefix + (c.href || ('churches/' + c.slug + '.html'));
+              a.className = 'urdfw-404-church-card';
+              a.setAttribute('data-filter-item', '');
+              a.setAttribute('data-filter-text', [c.name, c.area, c.category, c.denomination].filter(Boolean).join(' ').toLowerCase());
+              const box = document.createElement('div');
+              const strong = document.createElement('strong');
+              strong.textContent = c.name || '';
+              const em = document.createElement('em');
+              em.textContent = [c.area, c.denomination || c.category || 'Church'].filter(Boolean).join(' · ');
+              box.append(strong, em);
+              a.appendChild(box);
+              churchGrid.appendChild(a);
+            });
+            semBlog.slice(0, 2).forEach((p) => {
+              const a = document.createElement('a');
+              a.href = prefix + (p.href || ('blog/' + p.slug + '.html'));
+              a.className = 'urdfw-404-church-card';
+              a.setAttribute('data-filter-item', '');
+              a.setAttribute('data-filter-text', [p.title, p.city].filter(Boolean).join(' ').toLowerCase());
+              const box = document.createElement('div');
+              const strong = document.createElement('strong');
+              strong.textContent = p.title || '';
+              const em = document.createElement('em');
+              em.textContent = 'DFW Guide' + (p.city ? ' · ' + p.city : '');
+              box.append(strong, em);
+              a.appendChild(box);
+              churchGrid.appendChild(a);
+            });
+            churchGrid.closest('section')?.classList.remove('hidden');
+          }
+        })
+        .catch(() => {});
+    }
+
     const defaultQ = tokens.join(' ') || (area || '');
     if (searchInput && defaultQ) searchInput.value = defaultQ;
 

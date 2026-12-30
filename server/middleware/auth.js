@@ -17,6 +17,7 @@ function verifyToken(token) {
 }
 
 function authOptional(req, res, next) {
+  if (req.user) return next();
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (token) {
@@ -28,6 +29,7 @@ function authOptional(req, res, next) {
 }
 
 function authRequired(req, res, next) {
+  if (req.user) return next();
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ ok: false, error: 'Unauthorized' });

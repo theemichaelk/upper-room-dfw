@@ -31,15 +31,47 @@ function formatDate(iso) {
  }
 }
 
-/** Drip schedule: only surface posts whose publishedAt is on or before now (America/Chicago day). */
+/**
+ * Drip schedule: surface posts whose publishedAt is on or before now.
+ * Status "draft" always stays hidden; "scheduled" with a past date is live.
+ * (Status fields can go stale if HTML is not regenerated after the publish date.)
+ */
 function isPublished(post, now = new Date()) {
- if (!post || !post.publishedAt) return false;
- if (post.status === 'draft') return false;
- return new Date(post.publishedAt).getTime() <= now.getTime();
+  if (!post || !post.publishedAt) return false;
+  if (post.status === 'draft') return false;
+  return new Date(post.publishedAt).getTime() <= now.getTime();
 }
 
 function publishedPosts(data, now = new Date()) {
- return (data.posts || []).filter((p) => isPublished(p, now));
+  return (data.posts || []).filter((p) => isPublished(p, now));
+}
+
+/**
+ * Keep post.status in sync with publishedAt so admin UI / JSON match the drip gate.
+ * Returns { changed, newlyPublished: string[] }.
+ */
+function syncPublishStatus(data, now = new Date()) {
+  const newlyPublished = [];
+  let changed = 0;
+  for (const post of data.posts || []) {
+    if (!post || !post.publishedAt || post.status === 'draft') continue;
+    const due = new Date(post.publishedAt).getTime() <= now.getTime();
+    if (due) {
+      if (post.status !== 'published') {
+        post.status = 'published';
+        changed += 1;
+        newlyPublished.push(post.slug);
+      }
+    } else if (post.status === 'published' || !post.status) {
+      post.status = 'scheduled';
+      changed += 1;
+    }
+  }
+  return { changed, newlyPublished };
+}
+
+function saveBlogData(data) {
+  fs.writeFileSync(DATA, JSON.stringify(data, null, 2) + '\n');
 }
 
 function wordCount(html) {
@@ -424,21 +456,39 @@ function cityPill(city) {
  return `<span class="urdfw-insights-pill">${esc(label)}</span>`;
 }
 
+function cleanExcerptSentence(text, maxLen = 155) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  if (clean.length <= maxLen) return clean;
+  const sentences = clean.match(/[^.!?]+[.!?]/g);
+  if (sentences && sentences[0] && sentences[0].trim().length <= maxLen + 25) {
+    let out = sentences[0].trim();
+    if (sentences[1] && (out + ' ' + sentences[1].trim()).length <= maxLen + 25) {
+      out += ' ' + sentences[1].trim();
+    }
+    return out;
+  }
+  const cut = clean.slice(0, maxLen).replace(/[,;:\s]+$/, '');
+  const lastSpace = cut.lastIndexOf(' ');
+  const trimmed = (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim();
+  return /[.!?]$/.test(trimmed) ? trimmed : trimmed + '.';
+}
+
 function insightsFeaturedCard(post) {
  const href = `blog/${post.slug}.html`;
- return `<article class="urdfw-insights-featured-wrap lg:col-span-2">
+ return `<article class="urdfw-insights-featured-wrap">
  <a href="${href}" class="urdfw-insights-featured-card group">
  <div class="urdfw-insights-featured-media">
- <img src="${post.image}" alt="${esc(shortTitle(post.title, 56))}" width="640" height="320" loading="eager">
+ <img src="${post.image}" alt="${esc(post.title)}" width="640" height="320" loading="eager">
  </div>
  <div class="urdfw-insights-featured-content">
  <div class="urdfw-insights-meta">
  ${cityPill(post.city)}
  <time datetime="${post.publishedAt}" class="urdfw-insights-date">${formatDate(post.publishedAt)}</time>
  </div>
- <h3 class="urdfw-insights-featured-title">${esc(shortTitle(post.title, 72))}</h3>
- <p class="urdfw-insights-featured-excerpt">${esc(shortExcerpt(post.excerpt, 120))}</p>
- <span class="urdfw-insights-cta">Read the guide <i class="fa-solid fa-arrow-right ml-1 text-xs"></i></span>
+ <h3 class="urdfw-insights-featured-title">${esc(post.title)}</h3>
+ <p class="urdfw-insights-featured-excerpt">${esc(cleanExcerptSentence(post.excerpt, 155))}</p>
+ <span class="urdfw-insights-cta">Read the guide <i class="fa-solid fa-arrow-right ml-1 text-xs" aria-hidden="true"></i></span>
  </div>
  </a>
  </article>`;
@@ -448,13 +498,13 @@ function insightsCompactCard(post) {
  const href = `blog/${post.slug}.html`;
  return `<article>
  <a href="${href}" class="urdfw-insights-compact-card group">
- <img src="${post.image}" alt="${esc(shortTitle(post.title, 40))}" class="urdfw-insights-compact-img" width="400" height="160" loading="lazy">
+ <img src="${post.image}" alt="${esc(post.title)}" class="urdfw-insights-compact-img" width="400" height="160" loading="lazy">
  <div class="urdfw-insights-compact-body">
  <div class="urdfw-insights-meta">
  ${cityPill(post.city)}
  <time datetime="${post.publishedAt}" class="urdfw-insights-date">${formatDate(post.publishedAt)}</time>
  </div>
- <h3 class="urdfw-insights-compact-title">${esc(shortTitle(post.title, 56))}</h3>
+ <h3 class="urdfw-insights-compact-title">${esc(post.title)}</h3>
  </div>
  </a>
  </article>`;
@@ -530,31 +580,61 @@ function patchHomeInsights(data) {
 }
 
 function main() {
- const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
- fs.mkdirSync(BLOG_DIR, { recursive: true });
+  const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+  fs.mkdirSync(BLOG_DIR, { recursive: true });
 
- const now = new Date();
- let count = 0;
- let liveCount = 0;
- let scheduledCount = 0;
- const relatedPool = publishedPosts(data, now);
- for (const post of data.posts) {
- const live = isPublished(post, now);
- if (live) liveCount += 1;
- else scheduledCount += 1;
- const file = path.join(BLOG_DIR, `${post.slug}.html`);
- fs.writeFileSync(file, postPage(post, data.baseUrl, {
- live,
- relatedPosts: relatedPool.filter((p) => p.slug !== post.slug),
- }));
- count += 1;
- }
+  const now = new Date();
+  const sync = syncPublishStatus(data, now);
+  if (sync.changed) {
+    saveBlogData(data);
+    console.log(`Synced ${sync.changed} post status field(s) to publishedAt`);
+    if (sync.newlyPublished.length) {
+      console.log(`Newly live (${sync.newlyPublished.length}): ${sync.newlyPublished.slice(0, 12).join(', ')}${sync.newlyPublished.length > 12 ? '…' : ''}`);
+    }
+  }
 
- fs.writeFileSync(path.join(ROOT, 'blog.html'), blogIndexPage(data));
- fs.writeFileSync(path.join(ROOT, 'feed.xml'), rssFeed(data));
- if (patchHomeInsights(data)) console.log('Patched index.html home insights section');
+  let count = 0;
+  let liveCount = 0;
+  let scheduledCount = 0;
+  const relatedPool = publishedPosts(data, now);
+  for (const post of data.posts) {
+    const live = isPublished(post, now);
+    if (live) liveCount += 1;
+    else scheduledCount += 1;
+    const file = path.join(BLOG_DIR, `${post.slug}.html`);
+    fs.writeFileSync(file, postPage(post, data.baseUrl, {
+      live,
+      relatedPosts: relatedPool.filter((p) => p.slug !== post.slug),
+    }));
+    count += 1;
+  }
 
- console.log(`Generated ${count} blog HTML files (${liveCount} published, ${scheduledCount} scheduled/noindex), blog.html, and feed.xml`);
+  fs.writeFileSync(path.join(ROOT, 'blog.html'), blogIndexPage(data));
+  fs.writeFileSync(path.join(ROOT, 'feed.xml'), rssFeed(data));
+  if (patchHomeInsights(data)) console.log('Patched index.html home insights section');
+
+  const next = (data.posts || [])
+    .filter((p) => !isPublished(p, now))
+    .sort((a, b) => new Date(a.publishedAt) - new Date(b.publishedAt))[0];
+  console.log(`Generated ${count} blog HTML files (${liveCount} published, ${scheduledCount} scheduled/noindex), blog.html, and feed.xml`);
+  if (next) {
+    console.log(`Next drip: ${next.slug} on ${formatDate(next.publishedAt)} (${next.publishedAt})`);
+  } else {
+    console.log('Next drip: none — all non-draft posts are live');
+  }
+
+  return { liveCount, scheduledCount, newlyPublished: sync.newlyPublished, next };
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = {
+  isPublished,
+  publishedPosts,
+  syncPublishStatus,
+  saveBlogData,
+  main,
+  formatDate,
+};

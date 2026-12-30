@@ -178,8 +178,8 @@
         <div>
           <h3 class="font-semibold mb-3">Send a Message</h3>
           <form id="member-send-msg" class="space-y-2 text-sm">
-            <input name="subject" placeholder="Subject" class="w-full border rounded-2xl px-3 py-2" required>
-            <textarea name="body" rows="3" placeholder="Message to Upper Room DFW team..." class="w-full border rounded-2xl px-3 py-2" required></textarea>
+            <input name="subject" aria-label="Message subject" placeholder="Subject" class="w-full border rounded-2xl px-3 py-2" required>
+            <textarea name="body" aria-label="Message body" rows="3" placeholder="Message to Upper Room DFW team..." class="w-full border rounded-2xl px-3 py-2" required></textarea>
             <button type="submit" class="px-4 py-2 bg-[#0369a1] text-white rounded-2xl text-sm">Send</button>
           </form>
         </div>
@@ -230,11 +230,11 @@
       <h3 class="font-semibold mb-3">Photos &amp; Video</h3>
       <div class="grid md:grid-cols-2 gap-6">
         <div>
-          <label class="text-sm font-medium">Upload listing photo</label>
+          <label for="member-media-upload" class="text-sm font-medium">Upload listing photo</label>
           <input type="file" accept="image/*" id="member-media-upload" class="mt-2 text-sm w-full">
           <div id="member-media-gallery" class="mt-3 flex flex-wrap gap-2">${media.map((m) => `<div class="relative group"><img src="${thumb(m)}" class="w-16 h-16 rounded object-cover border" alt=""><button type="button" data-del="${m.id}" class="hidden group-hover:block absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 text-[10px] leading-4">×</button></div>`).join('') || '<span class="text-xs text-slate-500">No uploads yet.</span>'}</div>
           <div class="mt-4">
-            <label class="text-xs font-medium">YouTube or Vimeo URL</label>
+            <label for="member-video-url" class="text-xs font-medium">YouTube or Vimeo URL</label>
             <input id="member-video-url" placeholder="https://youtube.com/..." class="w-full border rounded-2xl px-3 py-2 text-sm mt-1">
             <button type="button" id="member-save-video" class="mt-2 px-4 py-1.5 border rounded-2xl text-sm">Save Video Link</button>
             <div id="member-video-preview" class="mt-2"></div>
@@ -246,7 +246,7 @@
             <button type="button" id="member-export-csv" class="w-full py-2 border rounded-2xl text-sm text-left px-4"><i class="fa-solid fa-file-csv text-emerald-600 mr-2"></i>Export my listing as CSV</button>
             <button type="button" id="member-print-listing" class="w-full py-2 border rounded-2xl text-sm text-left px-4"><i class="fa-solid fa-print text-sky-600 mr-2"></i>Print / PDF listing sheet</button>
             <button type="button" id="member-import-csv" class="w-full py-2 border rounded-2xl text-sm text-left px-4"><i class="fa-solid fa-upload text-amber-600 mr-2"></i>Bulk import via CSV</button>
-            <input type="file" accept=".csv" id="member-csv-file" class="hidden">
+            <input type="file" accept=".csv" id="member-csv-file" aria-label="Import listings CSV file" class="hidden">
           </div>
         </div>
       </div>`;
@@ -297,7 +297,7 @@
       const reader = new FileReader();
       reader.onload = () => {
         const count = P.importCSV(reader.result);
-        alert(`Imported ${count} listing(s) from CSV.`);
+        P.portalToast?.(`Imported ${count} listing(s) from CSV.`);
       };
       reader.readAsText(file);
     };
@@ -420,11 +420,11 @@
     el.querySelectorAll('.member-upgrade-btn').forEach((btn) => {
       btn.onclick = () => {
         P.upgradeListing(listingId, btn.dataset.level);
-        alert(`Listing upgraded to ${btn.dataset.level}. Changes reflect in the directory.`);
+        P.portalToast?.(`Listing upgraded to ${btn.dataset.level}. Changes reflect in the directory.`);
       };
     });
     const renew = el.querySelector('#member-renew-btn');
-    if (renew) renew.onclick = () => { P.renewListing(listingId, 30); alert('Listing renewed for 30 days.'); };
+    if (renew) renew.onclick = () => { P.renewListing(listingId, 30); P.portalToast?.('Listing renewed for 30 days.'); };
   };
 
   /* ─── ADMIN DASHBOARD ─── */
@@ -457,10 +457,12 @@
   P.adminTabs = [
     { id: 'overview', label: 'Overview' },
     { id: 'listings', label: 'Listings' },
+    { id: 'discovery', label: 'Discovery' },
     { id: 'users', label: 'Users' },
     { id: 'claims', label: 'Claims' },
     { id: 'billing', label: 'Billing' },
     { id: 'email', label: 'Email' },
+    { id: 'ai-studio', label: 'AI Studio' },
     { id: 'seo', label: 'SEO Hub' },
     { id: 'integrations', label: 'Integrations' },
     { id: 'reviews', label: 'Reviews' },
@@ -605,10 +607,12 @@
     const handlers = {
       overview: P.renderAdminOverview,
       listings: P.renderAdminListings,
+      discovery: P.renderAdminDiscovery,
       users: P.renderAdminUsers,
       claims: P.renderAdminClaims,
       billing: P.renderAdminBilling,
       email: P.renderAdminEmail,
+      'ai-studio': P.renderAdminAiStudio,
       seo: P.renderAdminSeo,
       integrations: P.renderAdminIntegrations,
       reviews: P.renderAdminReviews,
@@ -759,10 +763,12 @@
       const featured = l.featured || m.featured;
       const sticky = l.sticky || m.sticky;
       const vip = l.level === 'vip' || m.vip || m.level === 'vip';
-      const slug = l.slug ? `churches/${l.slug}.html` : '';
+      const stLower = String(l.status || 'live').toLowerCase();
+      const isPublished = stLower === 'live' || stLower === 'approved';
+      const slug = (l.slug && isPublished) ? `churches/${l.slug}.html` : '';
       return `<div class="flex flex-wrap items-center justify-between gap-2 border-b py-2 admin-listing-row" data-name="${esc((l.name || '').toLowerCase())}" data-area="${esc((l.area || '').toLowerCase())}">
         <div>
-          <strong>${slug ? `<a href="${esc(slug)}" class="hover:underline text-sky-800" target="_blank" rel="noopener">${esc(l.name)}</a>` : esc(l.name)}</strong>
+          <strong>${slug ? `<a href="${esc(slug)}" class="hover:underline text-sky-800" target="_blank" rel="noopener">${esc(l.name)}</a>` : `<a href="directory.html?q=${encodeURIComponent(l.name || '')}" class="hover:underline text-slate-700" target="_blank" rel="noopener" title="Pending static page build — search in directory">${esc(l.name)}</a>`}</strong>
           <span class="text-xs text-slate-500"> ${esc(l.area || '')} • ${esc(l.status || 'live')}</span>
           ${featured ? '<span class="badge-featured ml-1">Featured</span>' : ''}
           ${sticky ? '<span class="text-[10px] px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded ml-1">Sticky</span>' : ''}
@@ -1064,47 +1070,18 @@
   };
 
   P.renderAdminEmail = async function (el) {
-    el.innerHTML = '<p class="text-sm text-slate-500 py-6">Loading email…</p>';
     const log = P.get('email_log', []);
     const templates = P.emailTemplates || {
       welcome: { subject: 'Welcome', body: 'Welcome to Upper Room DFW' },
       contact_auto_reply: { subject: 'We received your message', body: 'Thanks for contacting us.' },
     };
-    let smtpBanner = '';
-    let campaigns = [];
     const token = localStorage.getItem('urdfw_api_token');
-    if (P.apiConfig?.mode === 'remote' && token) {
-      try {
-        const [statusRes, campRes] = await Promise.all([
-          fetch('/api/integrations/status', { headers: { Authorization: 'Bearer ' + token } }),
-          fetch('/api/admin/campaigns', { headers: { Authorization: 'Bearer ' + token } }),
-        ]);
-        if (statusRes.ok) {
-          const j = await statusRes.json();
-          const smtp = (j.results || []).find((x) => x.provider === 'smtp');
-          const acumba = (j.results || []).find((x) => x.provider === 'acumbamail');
-          if (smtp?.ok) {
-            smtpBanner = `<div class="mb-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i> SMTP connected (${P.esc(smtp.host || smtp.message || 'relay')})</div>`;
-          } else if (acumba?.smtpActivationRequired || (smtp?.error || '').includes('535')) {
-            smtpBanner = `<div class="mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900"><strong>SMTP not fully active.</strong> Contact email provider support to enable transactional relay, then send a test.</div>`;
-          } else if (smtp?.error) {
-            smtpBanner = `<div class="mb-4 p-3 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-800">SMTP: ${P.esc(smtp.error)}</div>`;
-          } else {
-            smtpBanner = `<div class="mb-4 p-3 rounded-2xl bg-slate-50 border text-sm text-slate-600">SMTP status unknown — try a connection test below.</div>`;
-          }
-        }
-        if (campRes.ok) {
-          const cj = await campRes.json();
-          campaigns = cj.campaigns || [];
-        }
-      } catch { /* ignore */ }
-    }
     el.innerHTML = `
-      ${smtpBanner}
+      <div id="admin-email-smtp-banner" class="mb-4 p-3 rounded-2xl bg-slate-50 border text-sm text-slate-600"><i class="fa-solid fa-spinner fa-spin mr-1.5" aria-hidden="true"></i>Checking live SMTP relay status…</div>
       <div class="grid lg:grid-cols-2 gap-6">
         <div class="bg-white border rounded-3xl p-5">
           <h3 class="font-semibold mb-2">Email Templates</h3>
-          <p class="text-xs text-slate-500 mb-3">${campaigns.length ? campaigns.length + ' live campaigns on event bus' : 'Template previews (server sends branded HTML)'}</p>
+          <p id="admin-email-camp-summary" class="text-xs text-slate-500 mb-3">Template previews (server sends branded HTML)</p>
           <div class="space-y-3 text-sm max-h-80 overflow-auto">${Object.entries(templates).map(([k, t]) => `
             <div class="border rounded-2xl p-3">
               <div class="font-medium text-xs uppercase text-sky-600">${P.esc(k)}</div>
@@ -1112,16 +1089,16 @@
               <div class="text-xs text-slate-500 mt-1">${P.esc(t.body)}</div>
             </div>`).join('')}
           </div>
-          ${campaigns.length ? `<div class="mt-4 text-xs space-y-1"><h4 class="font-semibold text-sm mb-1">Campaigns</h4>${campaigns.slice(0, 12).map((c) => `<div class="py-0.5 border-b">${P.esc(c.id || c.name || c.event || JSON.stringify(c))}</div>`).join('')}</div>` : ''}
+          <div id="admin-email-campaigns"></div>
         </div>
         <div class="bg-white border rounded-3xl p-5">
           <h3 class="font-semibold mb-3">Send Test Email</h3>
           <form id="admin-test-email" class="space-y-2 text-sm">
-            <select name="template" class="w-full border rounded px-3 py-2">
+            <select name="template" aria-label="Email template" class="w-full border rounded px-3 py-2">
               <option value="smtp_ping">smtp_ping (connection test)</option>
               ${Object.keys(templates).map((k) => `<option value="${P.esc(k)}">${P.esc(k)}</option>`).join('')}
             </select>
-            <input name="email" type="email" required placeholder="recipient@email.com" class="w-full border rounded px-3 py-2">
+            <input name="email" type="email" aria-label="Recipient email address" required placeholder="recipient@email.com" class="w-full border rounded px-3 py-2">
             <button type="submit" class="px-4 py-2 bg-[#0369a1] text-white rounded-2xl text-sm">Send Test via SMTP</button>
           </form>
           <h4 class="font-semibold text-sm mt-6 mb-2">Local Email Log (${log.length})</h4>
@@ -1129,7 +1106,54 @@
         </div>
       </div>`;
 
-    el.querySelector('#admin-test-email').onsubmit = async (e) => {
+    if (P.apiConfig?.mode === 'remote' && token) {
+      const ac = new AbortController();
+      const tmo = setTimeout(() => ac.abort(), 7000);
+      Promise.all([
+        fetch('/api/integrations/status', { headers: { Authorization: 'Bearer ' + token }, signal: ac.signal }).catch(() => null),
+        fetch('/api/admin/campaigns', { headers: { Authorization: 'Bearer ' + token }, signal: ac.signal }).catch(() => null),
+      ]).then(async ([statusRes, campRes]) => {
+        clearTimeout(tmo);
+        const bannerEl = el.querySelector('#admin-email-smtp-banner');
+        if (bannerEl) {
+          if (statusRes?.ok) {
+            const j = await statusRes.json().catch(() => ({}));
+            const smtp = (j.results || []).find((x) => x.provider === 'smtp');
+            const acumba = (j.results || []).find((x) => x.provider === 'acumbamail');
+            if (smtp?.ok) {
+              bannerEl.className = 'mb-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800';
+              bannerEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> SMTP connected (${P.esc(smtp.host || smtp.message || 'relay')})`;
+            } else if (acumba?.smtpActivationRequired || (smtp?.error || '').includes('535')) {
+              bannerEl.className = 'mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900';
+              bannerEl.innerHTML = '<strong>SMTP not fully active.</strong> Contact email provider support to enable transactional relay, then send a test.';
+            } else if (smtp?.error) {
+              bannerEl.className = 'mb-4 p-3 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-800';
+              bannerEl.textContent = 'SMTP: ' + smtp.error;
+            } else {
+              bannerEl.textContent = 'SMTP status unknown — try a connection test below.';
+            }
+          } else {
+            bannerEl.textContent = 'SMTP live probe timed out or unavailable — use Send Test via SMTP below to verify.';
+          }
+        }
+        if (campRes?.ok) {
+          const cj = await campRes.json().catch(() => ({}));
+          const campaigns = cj.campaigns || [];
+          const sumEl = el.querySelector('#admin-email-camp-summary');
+          const campEl = el.querySelector('#admin-email-campaigns');
+          if (sumEl && campaigns.length) sumEl.textContent = campaigns.length + ' live campaigns on event bus';
+          if (campEl && campaigns.length) {
+            campEl.innerHTML = `<div class="mt-4 text-xs space-y-1"><h4 class="font-semibold text-sm mb-1">Campaigns</h4>${campaigns.slice(0, 12).map((c) => `<div class="py-0.5 border-b">${P.esc(c.id || c.name || c.event || JSON.stringify(c))}</div>`).join('')}</div>`;
+          }
+        }
+      }).catch(() => clearTimeout(tmo));
+    } else {
+      const bannerEl = el.querySelector('#admin-email-smtp-banner');
+      if (bannerEl) bannerEl.textContent = 'Local mode — test emails are recorded in Local Email Log below.';
+    }
+
+    const testEmailForm = el.querySelector('#admin-test-email');
+    if (testEmailForm) testEmailForm.onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const email = String(fd.get('email') || '').trim();
@@ -1183,25 +1207,26 @@
     let log = P.getIntegrationLog?.(null, 12) || [];
     let connections = null;
     let platformData = null;
-    if (P.apiConfig?.mode === 'remote') {
+    const token = localStorage.getItem('urdfw_api_token');
+    if (P.apiConfig?.mode === 'remote' && token) {
       try {
-        const token = localStorage.getItem('urdfw_api_token');
-        const [connRes, logRes, platRes, integRes] = await Promise.all([
-          fetch('/api/platform/connections', { headers: { Authorization: 'Bearer ' + token } }),
-          fetch('/api/integrations/log', { headers: { Authorization: 'Bearer ' + token } }),
-          fetch('/api/platform/integrations', { headers: { Authorization: 'Bearer ' + token } }),
-          fetch('/api/integrations', { headers: { Authorization: 'Bearer ' + token } }),
+        const ac = new AbortController();
+        const tmo = setTimeout(() => ac.abort(), 3500);
+        const [logRes, platRes, integRes] = await Promise.all([
+          fetch('/api/integrations/log', { headers: { Authorization: 'Bearer ' + token }, signal: ac.signal }).catch(() => null),
+          fetch('/api/platform/integrations', { headers: { Authorization: 'Bearer ' + token }, signal: ac.signal }).catch(() => null),
+          fetch('/api/integrations', { headers: { Authorization: 'Bearer ' + token }, signal: ac.signal }).catch(() => null),
         ]);
-        if (connRes.ok) connections = await connRes.json();
-        if (logRes.ok) {
+        clearTimeout(tmo);
+        if (logRes?.ok) {
           const lj = await logRes.json();
           log = (lj.entries || []).map((e) => ({ action: e.action, provider: e.provider, status: e.status, email: e.email, at: e.at }));
         }
-        if (platRes.ok) {
+        if (platRes?.ok) {
           platformData = await platRes.json();
           P.applyPlatformIntegrations?.(platformData);
         }
-        if (integRes.ok) {
+        if (integRes?.ok) {
           const ij = await integRes.json();
           if (ij.subscriberEmails) {
             subs = ij.subscriberEmails;
@@ -1212,15 +1237,34 @@
     }
     const stats = P.getIntegrationStats?.() || providers.map((p) => ({ provider: p, syncedCount: 0, enabled: true }));
 
-    const connCards = connections?.results ? `
-      <div class="grid md:grid-cols-3 lg:grid-cols-5 gap-2 mb-6">
-        ${connections.results.map((r) => `
-          <div class="rounded-xl px-3 py-2 text-xs border ${r.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}">
-            <i class="fa-solid ${r.ok ? 'fa-circle-check' : 'fa-circle-xmark'} mr-1"></i>
-            <strong class="capitalize">${r.provider}</strong>
-            <div class="text-[10px] mt-0.5 truncate">${r.ok ? (r.message || 'Connected') : (r.error || 'Not configured')}</div>
-          </div>`).join('')}
-      </div>` : '';
+    const connCards = `<div id="admin-integrations-conn-cards" class="mb-6 text-xs text-slate-500">${P.apiConfig?.mode === 'remote' && token ? '<i class="fa-solid fa-spinner fa-spin mr-1.5" aria-hidden="true"></i>Checking live provider connections…' : ''}</div>`;
+
+    if (P.apiConfig?.mode === 'remote' && token) {
+      setTimeout(() => {
+        const ac2 = new AbortController();
+        const tmo2 = setTimeout(() => ac2.abort(), 8000);
+        fetch('/api/platform/connections', { headers: { Authorization: 'Bearer ' + token }, signal: ac2.signal })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            clearTimeout(tmo2);
+            const host = el.querySelector('#admin-integrations-conn-cards');
+            if (!host) return;
+            if (!data?.results?.length) { host.innerHTML = ''; return; }
+            host.className = 'grid md:grid-cols-3 lg:grid-cols-5 gap-2 mb-6';
+            host.innerHTML = data.results.map((r) => `
+              <div class="rounded-xl px-3 py-2 text-xs border ${r.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}">
+                <i class="fa-solid ${r.ok ? 'fa-circle-check' : 'fa-circle-xmark'} mr-1"></i>
+                <strong class="capitalize">${P.esc(r.provider)}</strong>
+                <div class="text-[10px] mt-0.5 truncate">${P.esc(r.ok ? (r.message || 'Connected') : (r.error || 'Not configured'))}</div>
+              </div>`).join('');
+          })
+          .catch(() => {
+            clearTimeout(tmo2);
+            const host = el.querySelector('#admin-integrations-conn-cards');
+            if (host) host.innerHTML = '<div class="text-xs text-slate-400">Live connection check skipped (timeout). Click any Test button below.</div>';
+          });
+      }, 20);
+    }
 
     const envBanner = platformData?.source === 'env' ? `
       <div class="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">

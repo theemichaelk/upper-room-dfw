@@ -1,5 +1,7 @@
 node_modules/
 .env
+.urdfw-session
+.gemini/
 upperroom-dfw-mobile/
 
 deploy/amplify-env.production.json
@@ -7,6 +9,10 @@ server/data/*.db
 server/data/*.db-*
 server/data/*.db-shm
 server/data/*.db-wal
+server/data/discovery/
+tools/bin/
+.venv-ocr/
+tools/ocr/__pycache__/
 *.log
 .DS_Store
 .vscode/

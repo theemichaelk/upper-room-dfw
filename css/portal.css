@@ -57,7 +57,7 @@
 }
 
 .portal-login-brand-admin::before {
-  background-image: url('images/1.jpg');
+  background-image: url('../images/1.jpg');
   background-position: center 35%;
   opacity: 0.38;
 }

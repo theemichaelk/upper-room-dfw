@@ -70,6 +70,9 @@
     'js/platform/18-portal.js',
     'js/platform/19-member-portal.js',
     'js/platform/20-dns.js',
+    'js/platform/29-ai-studio.js',
+    'js/platform/30-social-connect.js',
+    'js/platform/32-smart-scanner.js',
   ];
 
   const scripts = core.concat(portal);

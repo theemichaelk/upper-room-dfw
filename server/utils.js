@@ -24,8 +24,12 @@ function uniqueSlug(db, base) {
 
 function clientToApi(row) {
   if (!row) return null;
-  const extra = row.data_json ? JSON.parse(row.data_json) : {};
+  let extra = {};
+  if (row.data_json) {
+    try { extra = JSON.parse(row.data_json) || {}; } catch { extra = {}; }
+  }
   return {
+    ...extra,
     id: row.id,
     userId: row.user_id,
     email: row.email,
@@ -47,12 +51,19 @@ function clientToApi(row) {
     registeredAt: row.registered_at,
     payments: extra.payments || [],
     keywords: extra.keywords || [],
-    ...extra,
+    customLanding: extra.customLanding || null,
   };
 }
 
 function listingToApi(row) {
   if (!row) return null;
+  let tags = [];
+  if (row.tags_json) {
+    try {
+      const parsed = JSON.parse(row.tags_json);
+      tags = Array.isArray(parsed) ? parsed : [];
+    } catch { tags = []; }
+  }
   return {
     id: row.id,
     clientId: row.client_id,
@@ -71,7 +82,7 @@ function listingToApi(row) {
     lng: row.lng,
     denomination: row.denomination,
     size: row.size,
-    tags: row.tags_json ? JSON.parse(row.tags_json) : [],
+    tags,
     image: row.image,
     status: row.status,
     featured: !!row.featured,

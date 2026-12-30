@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { uuid } = require('./utils');
+const { isProduction } = require('./middleware/security');
 
 function adminEmailList() {
   const raw =
@@ -17,7 +18,12 @@ function displayName(email) {
 
 function ensureAdmins(db) {
   const emails = adminEmailList();
-  const adminPass = process.env.ADMIN_PASSWORD || 'Kingme05$';
+  const explicitPass = (process.env.ADMIN_PASSWORD || '').trim();
+  const adminPass = explicitPass || (isProduction() ? '' : 'admin123');
+  if (!adminPass) {
+    console.warn('[admins] ADMIN_PASSWORD not set in production — keeping existing admin hashes only.');
+    return;
+  }
   const hash = bcrypt.hashSync(adminPass, 10);
   const now = new Date().toISOString();
 
@@ -30,12 +36,20 @@ function ensureAdmins(db) {
       console.log('[admins] Created admin:', email);
       continue;
     }
-    db.prepare('UPDATE users SET role = ?, password_hash = ?, name = ? WHERE id = ?').run(
-      'admin',
-      hash,
-      displayName(email),
-      existing.id
-    );
+    if (explicitPass || !existing.password_hash) {
+      db.prepare('UPDATE users SET role = ?, password_hash = ?, name = ? WHERE id = ?').run(
+        'admin',
+        hash,
+        displayName(email),
+        existing.id
+      );
+    } else if (existing.role !== 'admin') {
+      db.prepare('UPDATE users SET role = ?, name = ? WHERE id = ?').run(
+        'admin',
+        displayName(email),
+        existing.id
+      );
+    }
   }
 }
 

@@ -1,6 +1,7 @@
 const express = require('express');
+const path = require('path');
 const bcrypt = require('bcryptjs');
-const { signToken, authRequired, adminRequired } = require('../middleware/auth');
+const { signToken, verifyToken, authRequired, adminRequired } = require('../middleware/auth');
 const { uuid, uniqueSlug, clientToApi, listingToApi, leadToApi, claimToApi, reviewToApi } = require('../utils');
 const { sendPasswordReset } = require('../services/email');
 const { listCampaigns, sendCampaign } = require('../services/campaigns');
@@ -37,6 +38,27 @@ const {
 const { probeEdgeDns } = require('../services/edge-dns');
 const { getBlogPosts, setBlogPosts, getBlogPost } = require('../services/blog');
 const { buildAuditReport } = require('../services/site-audit');
+const pineconeService = require('../services/pinecone');
+const geminiService = require('../services/gemini');
+const aiProviders = require('../services/ai-providers');
+const aiStudio = require('../services/ai-studio');
+const socialConnect = require('../services/social-connect');
+const mapsDiscovery = require('../services/maps-discovery');
+const ocrEngine = require('../services/ocr-engine');
+const { buildOpenApiSpec } = require('../services/openapi');
+const automation = require('../services/automation');
+const { registerAutomationRoutes } = require('./automation');
+const { createStudioAccessResolver, registerAiStudioRoutes } = require('./ai-studio');
+const { registerDiscoveryRoutes } = require('./discovery');
+const { registerOcrRoutes } = require('./ocr');
+const {
+  TRIAL_DAYS,
+  PLAN_CATALOG,
+  normalizePlan,
+  getEntitlements,
+  findClientForUser,
+  requireFeature,
+} = require('../services/entitlements');
 const {
   getAdminPlatformIntegrations,
   getMemberIntegrations,
@@ -52,8 +74,67 @@ function allowDevBilling() {
 function createRouter(db, limiters = {}) {
   const router = express.Router();
   const events = getEvents(db);
+  geminiService.setDb(db);
   const authLimiter = limiters.authLimiter || ((req, res, next) => next());
   const formLimiter = limiters.formLimiter || ((req, res, next) => next());
+  const ocrLimiter = limiters.ocrLimiter || ((req, res, next) => next());
+
+  // Resolve scoped X-API-Key (urdfw_...) into req.user so CLI, n8n, Make, Zapier, and LLM agents can authenticate cleanly
+  router.use((req, res, next) => {
+    const rawKey = req.headers['x-api-key'];
+    if (rawKey && !req.headers.authorization) {
+      const keyAuth = automation.verifyApiKey(db, rawKey);
+      if (keyAuth) {
+        req.apiKeyAuth = keyAuth;
+        req.user = {
+          sub: `apikey:${keyAuth.id}`,
+          email: `apikey+${keyAuth.id}@upperroomdfw.local`,
+          role: keyAuth.role,
+          scopes: keyAuth.scopes,
+          via: 'api_key',
+        };
+      }
+    }
+    next();
+  });
+
+  function resolveRequestAuth(req) {
+    if (req.user) return req.user;
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+    if (token) {
+      try { return verifyToken(token); } catch { /* ignore */ }
+    }
+    return null;
+  }
+
+  function requestOrigin(req) {
+    const appUrl = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
+    const rawHost = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:8000');
+    const isInternalOrigin = /\.amazonaws\.com(:\d+)?$/i.test(rawHost);
+    if (appUrl && (isProduction() || isInternalOrigin)) return appUrl;
+    const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    return `${proto}://${rawHost}`;
+  }
+
+  // Wrap async route handlers so rejected promises forward to Express error middleware instead of crashing/hanging
+  for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
+    const orig = router[method].bind(router);
+    router[method] = function (routePath, ...handlers) {
+      const wrapped = handlers.map((fn) => {
+        if (typeof fn !== 'function' || fn.length === 4) return fn;
+        return function (req, res, next) {
+          try {
+            const ret = fn(req, res, next);
+            if (ret && typeof ret.catch === 'function') ret.catch(next);
+          } catch (err) {
+            next(err);
+          }
+        };
+      });
+      return orig(routePath, ...wrapped);
+    };
+  }
 
   router.get('/health', (req, res) => {
     res.json({
@@ -72,13 +153,90 @@ function createRouter(db, limiters = {}) {
         acumbamail: !!process.env.ACUMBAMAIL_API_KEY,
         mailchimp: !!process.env.MAILCHIMP_API_KEY,
         vbout: !!process.env.VBOUT_API_KEY,
+        pinecone: pineconeService.isPineconeEnabled(),
+        gemini: aiProviders.resolveProviderConfig(db, 'gemini', { preferByok: false }).enabled,
+        antigravityCli: aiProviders.resolveProviderConfig(db, 'antigravity-cli', { preferByok: false }).enabled,
+        geminiModel: aiProviders.resolveProviderConfig(db, 'gemini', { preferByok: false }).model || null,
+        openrouter: aiProviders.resolveProviderConfig(db, 'openrouter', { preferByok: false }).enabled,
+        fal: aiProviders.resolveProviderConfig(db, 'fal', { preferByok: false }).enabled,
+        ocr: ocrEngine.getOcrStatus(db).ready,
         appUrl: process.env.APP_URL || '',
       },
     });
   });
 
   router.get('/stats/public', (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json(buildPublicStats(db));
+  });
+
+  /* ─── SAFE LOCAL LINK PREVIEW API (cached, zero SSRF) ─── */
+  const LINK_PREVIEW_PAGES = {
+    'index.html': { title: 'Upper Room DFW — Home', subtitle: 'Interactive 3D Metroplex Directory', description: 'Explore 89+ verified churches across Dallas, Fort Worth, Arlington, Plano, Frisco & Irving.', image: 'images/36.jpg', badge: 'Home' },
+    'directory.html': { title: 'DFW Church Directory & Map', subtitle: 'Free for Families · $0 Forever', description: 'Search verified DFW churches by city, worship style, youth ministry, or Ask US.', image: 'images/10.jpg', badge: 'Directory' },
+    'events.html': { title: 'DFW Church Events Calendar', subtitle: 'Live Worship Nights & Gatherings', description: 'Upcoming worship nights, youth conferences, and community outreach across North Texas.', image: 'images/6.jpg', badge: 'Events' },
+    'features.html': { title: 'Upper Room DFW Platform Features', subtitle: 'For Families & Growing Churches', description: 'AI church discovery, live event promotion, visitor CRM, advanced analytics, custom landing pages & multi-location support.', image: 'images/38.jpg', badge: 'Features' },
+    'pricing.html': { title: 'Transparent Pricing — Free, $29, $79', subtitle: '30-Day Free Trial for Churches', description: 'Free forever for families. Standard ($29/mo) and Premium ($79/mo) church growth plans.', image: 'images/1.jpg', badge: 'Pricing' },
+    'about.html': { title: 'About Upper Room DFW', subtitle: 'Serving North Texas Since 2017', description: 'Independent, verified local church directory connecting families across 20+ DFW cities.', image: 'images/18.jpg', badge: 'About' },
+    'training.html': { title: 'Training & Onboarding Academy', subtitle: '7 Interactive Modules + 1-on-1 Calls', description: 'Step-by-step church growth playbooks, local SEO training, and Premium 1-on-1 strategy calls.', image: 'images/25.jpg', badge: 'Training' },
+    'contact.html': { title: 'Contact & Submit a Listing', subtitle: 'Dallas, TX · (682) 358-3942', description: 'Reach our team or submit your church, ministry, or community event for verification.', image: 'images/5.jpg', badge: 'Contact' },
+    'register.html': { title: 'Register Your Church', subtitle: 'Start 30-Day Free Trial', description: 'Create your church partner account with instant dashboard access, CRM, and event promotion.', image: 'images/18.jpg', badge: '30-Day Trial' },
+    'member-dashboard.html': { title: 'Church Partner Portal', subtitle: 'Member Login & Management', description: 'Manage your verified profile, visitor leads, events, analytics, locations, and AI SEO boost.', image: 'images/10.jpg', badge: 'Portal' },
+  };
+  const previewCache = new Map();
+
+  router.get('/platform/link-preview', (req, res) => {
+    const rawHref = String(req.query.href || '').trim();
+    if (!rawHref || /^https?:\/\//i.test(rawHref) || rawHref.startsWith('//') || rawHref.includes('..')) {
+      return res.status(400).json({ ok: false, error: 'Local site path required' });
+    }
+    const clean = rawHref.split('#')[0].split('?')[0].replace(/^\/+/, '') || 'index.html';
+    const cached = previewCache.get(clean);
+    if (cached && Date.now() - cached.at < 300000) {
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      return res.json(cached.data);
+    }
+
+    let data = null;
+    if (clean.startsWith('churches/') && clean.endsWith('.html')) {
+      const slug = clean.slice('churches/'.length, -'.html'.length);
+      const row = db.prepare('SELECT name, area, category, description, times, image, featured FROM listings WHERE slug = ?').get(slug);
+      if (row) {
+        data = {
+          ok: true,
+          href: clean,
+          title: row.name,
+          subtitle: [row.area, row.category, row.times].filter(Boolean).join(' · '),
+          description: String(row.description || '').slice(0, 180),
+          image: row.image || 'images/10.jpg',
+          badge: row.featured ? 'Featured Church' : 'Verified Church',
+        };
+      }
+    } else if (clean.startsWith('blog/') && clean.endsWith('.html')) {
+      const slug = clean.slice('blog/'.length, -'.html'.length);
+      const post = getBlogPost(db, slug);
+      if (post) {
+        data = {
+          ok: true,
+          href: clean,
+          title: post.title,
+          subtitle: [post.area || 'Dallas–Fort Worth', 'Local Church Guide'].join(' · '),
+          description: String(post.excerpt || post.description || '').slice(0, 180),
+          image: post.image || 'images/18.jpg',
+          badge: 'DFW Guide',
+        };
+      }
+    } else if (LINK_PREVIEW_PAGES[clean]) {
+      data = { ok: true, href: clean, ...LINK_PREVIEW_PAGES[clean] };
+    }
+
+    if (!data) {
+      return res.status(404).json({ ok: false, error: 'Preview not found' });
+    }
+    if (previewCache.size > 200) previewCache.clear();
+    previewCache.set(clean, { at: Date.now(), data });
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json(data);
   });
 
   /* ─── MOBILE PUSH TOKENS ─── */
@@ -144,12 +302,59 @@ function createRouter(db, limiters = {}) {
   });
 
   router.get('/platform/social', (req, res) => {
-    res.json({ ok: true, links: getSocialLinks(db) });
+    res.json(socialConnect.getPlatformSocial(db));
   });
 
   router.patch('/platform/social', adminRequired, (req, res) => {
-    const links = setSocialLinks(db, req.body || {});
-    res.json({ ok: true, links });
+    try {
+      const result = socialConnect.updatePlatformSocial(db, req.body || {});
+      res.json(result);
+    } catch (err) {
+      res.status(err.status || 400).json({ ok: false, error: err.message, details: err.details || [] });
+    }
+  });
+
+  router.post('/platform/social/verify', adminRequired, async (req, res) => {
+    const out = await socialConnect.verifySocialLinks(db, { keys: req.body?.keys || null });
+    res.json(out);
+  });
+
+  router.post('/platform/social/publish', authRequired, async (req, res) => {
+    const isAdmin = req.user.role === 'admin';
+    const clientRow = isAdmin ? null : findClientForUser(db, req.user);
+    if (!isAdmin && !clientRow) {
+      return res.status(403).json({ ok: false, error: 'Church partner account required to publish social updates.' });
+    }
+    try {
+      const out = await socialConnect.publishToSocials(db, {
+        platforms: req.body?.platforms || [],
+        message: req.body?.message || '',
+        url: req.body?.url || '',
+        imageUrl: req.body?.imageUrl || '',
+        ownerEmail: req.user.email,
+        clientId: clientRow?.id || null,
+      });
+      res.json(out);
+    } catch (err) {
+      res.status(err.status || 400).json({ ok: false, error: err.message });
+    }
+  });
+
+  router.get('/member/social', authRequired, (req, res) => {
+    const clientRow = findClientForUser(db, req.user);
+    if (!clientRow) return res.status(404).json({ ok: false, error: 'Client profile not found' });
+    res.json(socialConnect.getMemberSocial(db, clientRow.id));
+  });
+
+  router.patch('/member/social', authRequired, (req, res) => {
+    const clientRow = findClientForUser(db, req.user);
+    if (!clientRow) return res.status(404).json({ ok: false, error: 'Client profile not found' });
+    try {
+      const out = socialConnect.updateMemberSocial(db, clientRow.id, req.body || {});
+      res.json(out);
+    } catch (err) {
+      res.status(err.status || 400).json({ ok: false, error: err.message, details: err.details || [] });
+    }
   });
 
   router.get('/platform/connections', adminRequired, async (req, res) => {
@@ -276,6 +481,35 @@ function createRouter(db, limiters = {}) {
     res.json({ ok: true, ...getBlogPosts(db) });
   });
 
+  /** Drip status must be registered before /platform/blog/:slug */
+  router.get('/platform/blog/drip-status', adminRequired, (req, res) => {
+    try {
+      const { loadSummary } = require('../../scripts/publish-due-blog');
+      res.json({ ok: true, ...loadSummary(), now: new Date().toISOString() });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  /** Promote due scheduled posts + regenerate HTML/RSS/sitemap (local writable hosts). */
+  router.post('/platform/blog/publish-due', adminRequired, async (req, res) => {
+    try {
+      const { runPublishDue } = require('../services/blog-drip');
+      const { loadSummary } = require('../../scripts/publish-due-blog');
+      const before = loadSummary();
+      const result = await runPublishDue(path.join(__dirname, '../..'));
+      const after = loadSummary();
+      res.json({
+        ok: result.ok !== false,
+        before,
+        after,
+        result,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
   router.get('/platform/blog/:slug', (req, res) => {
     const post = getBlogPost(db, decodeURIComponent(req.params.slug || ''));
     if (!post) return res.status(404).json({ ok: false, error: 'Post not found' });
@@ -285,10 +519,113 @@ function createRouter(db, limiters = {}) {
   router.put('/platform/blog', adminRequired, (req, res) => {
     try {
       const data = setBlogPosts(db, req.body || {});
+      if (Array.isArray(data.posts) && data.posts.length) {
+        pineconeService.upsertBlogPosts(data.posts).catch(() => {});
+      }
       res.json({ ok: true, ...data });
     } catch (err) {
       res.status(400).json({ ok: false, error: err.message });
     }
+  });
+
+  /* ─── PINECONE SEMANTIC SEARCH, 404 SUGGEST, ASK & ADMIN SYNC ─── */
+  router.get('/platform/404-suggest', async (req, res) => {
+    const missedPath = String(req.query.path || '').slice(0, 300);
+    const result = await pineconeService.suggestFor404(db, missedPath);
+    res.json(result);
+  });
+
+  router.post('/platform/ask', formLimiter, async (req, res) => {
+    const question = String(req.body?.question || req.body?.q || '').trim();
+    if (!question) return res.status(400).json({ ok: false, error: 'Question required' });
+    const result = await pineconeService.askDirectory(db, question, {
+      area: req.body?.area,
+      denomination: req.body?.denomination,
+    });
+    res.json(result);
+  });
+
+  router.get('/platform/pinecone/status', adminRequired, async (req, res) => {
+    res.json(await pineconeService.pineconeStatus(db));
+  });
+
+  router.post('/platform/pinecone/sync', adminRequired, async (req, res) => {
+    const namespace = String(req.body?.namespace || 'all').toLowerCase();
+    if (!['all', 'churches', 'blog', 'docs', 'playbooks'].includes(namespace)) {
+      return res.status(400).json({ ok: false, error: 'namespace must be all, churches, blog, docs, or playbooks' });
+    }
+    const result = await pineconeService.syncAll(db, { namespace });
+    res.status(result.ok ? 200 : 400).json(result);
+  });
+
+  router.post('/platform/pinecone/search-docs', adminRequired, async (req, res) => {
+    const query = String(req.body?.query || req.body?.q || '').trim();
+    if (!query) return res.status(400).json({ ok: false, error: 'query required' });
+    const topK = parseInt(req.body?.topK || '6', 10) || 6;
+    res.json(await pineconeService.searchDocs({ query, topK }));
+  });
+
+  router.post('/platform/pinecone/search-playbooks', adminRequired, async (req, res) => {
+    const query = String(req.body?.query || req.body?.q || '').trim();
+    if (!query) return res.status(400).json({ ok: false, error: 'query required' });
+    const topK = parseInt(req.body?.topK || '6', 10) || 6;
+    res.json(await pineconeService.searchPlaybooks({ query, topK }));
+  });
+
+  router.post('/platform/ops-copilot', adminRequired, async (req, res) => {
+    const question = String(req.body?.question || req.body?.q || req.body?.query || '').trim();
+    if (!question) return res.status(400).json({ ok: false, error: 'question required' });
+
+    const [docsHits, playbookHits] = await Promise.all([
+      pineconeService.searchDocs({ query: question, topK: 4 }),
+      pineconeService.searchPlaybooks({ query: question, topK: 4 }),
+    ]);
+
+    const result = await geminiService.synthesizeOpsAnswer({
+      question,
+      docs: docsHits.results || [],
+      playbooks: playbookHits.results || [],
+    });
+
+    res.json({
+      ok: true,
+      question,
+      retrievalSource: docsHits.source === 'pinecone' || playbookHits.source === 'pinecone' ? 'pinecone' : 'local-tfidf',
+      ...result,
+    });
+  });
+
+  router.post('/platform/seo-copilot', adminRequired, async (req, res) => {
+    const topic = String(req.body?.topic || req.body?.title || '').trim();
+    const city = String(req.body?.city || 'Dallas-Fort Worth').trim();
+    if (!topic) return res.status(400).json({ ok: false, error: 'topic required' });
+
+    const [blogHits, churchHits, playbookHits] = await Promise.all([
+      pineconeService.searchBlog({ query: `${topic} ${city}`, topK: 4 }),
+      pineconeService.searchChurches(db, { query: `${topic} ${city}`, area: /dallas-fort worth|dfw/i.test(city) ? undefined : city, topK: 4 }),
+      pineconeService.searchPlaybooks({ query: `SEO content meta title description schema ${topic}`, topK: 3 }),
+    ]);
+
+    const brief = await geminiService.generateSeoCopilotBrief({
+      topic,
+      city,
+      overlaps: blogHits.results || [],
+      churches: churchHits.results || [],
+      playbooks: playbookHits.results || [],
+    });
+
+    res.json({
+      ok: true,
+      topic,
+      city,
+      retrievalSource: blogHits.source,
+      existingOverlaps: (blogHits.results || []).slice(0, 3),
+      brief,
+    });
+  });
+
+  router.get('/platform/pinecone/audit', adminRequired, async (req, res) => {
+    res.json(await pineconeService.auditSemanticHealth(db));
   });
 
   router.get('/platform/site-audit', adminRequired, (req, res) => {
@@ -525,7 +862,7 @@ function createRouter(db, limiters = {}) {
 
   router.post('/admin/backup-db', adminRequired, async (req, res) => {
     const dbPath = process.env.DATABASE_PATH || require('path').join(__dirname, '..', 'data', 'urdfw.db');
-    const result = await backupNow(dbPath);
+    const result = await backupNow(dbPath, { force: true });
     res.json({ ok: !!result.ok, ...result, bucket: process.env.DB_BACKUP_BUCKET, key: process.env.DB_BACKUP_KEY });
   });
 
@@ -571,12 +908,9 @@ function createRouter(db, limiters = {}) {
       stripePublishableKey: resolveStripePublishableKey() || '',
       recaptchaSiteKey: recaptchaSiteKey(),
       appUrl: process.env.APP_URL || '',
-      trialDays: 14,
+      trialDays: TRIAL_DAYS,
       integrations: integrationConfig(),
-      plans: [
-        { id: 'standard', name: 'Standard', price: 29 },
-        { id: 'premium', name: 'Premium', price: 79 },
-      ],
+      plans: PLAN_CATALOG,
     });
   });
 
@@ -607,51 +941,57 @@ function createRouter(db, limiters = {}) {
     const slug = uniqueSlug(db, name);
     const now = new Date().toISOString();
     const hash = bcrypt.hashSync(password, 10);
-    const trialEnd = new Date(Date.now() + 14 * 86400000).toISOString();
+    const normPkg = normalizePlan(body.package || 'Standard');
+    const chosenPackage = normPkg === 'premium' ? 'Premium' : (normPkg === 'standard' ? 'Standard' : 'Free');
+    const initialLevel = normPkg === 'premium' ? 'premium' : (normPkg === 'standard' ? 'standard' : 'free');
 
     const tx = db.transaction(() => {
       db.prepare('INSERT INTO users (id, email, password_hash, name, role, email_verified, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
         userId, email, hash, name, 'church-owner', 0, now
       );
       db.prepare(`
-        INSERT INTO listings (id, client_id, slug, name, area, category, description, full_description, phone, email, website, times, address, denomination, tags_json, image, status, source, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO listings (id, client_id, slug, name, area, category, description, full_description, phone, email, website, times, address, denomination, tags_json, image, status, featured, sticky, level, source, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         listingId, clientId, slug, name, body.area || 'Dallas', body.category || 'Church',
         body.description || '', body.description || '', body.phone || '', email, body.website || '',
         body.times || '', (body.area || 'Dallas') + ', TX', body.denomination || 'Community',
-        JSON.stringify([body.category || 'Church']), 'images/18.jpg', 'pending', 'registered', now
+        JSON.stringify([body.category || 'Church']), 'images/18.jpg', 'pending', 0, 0, initialLevel, 'registered', now
       );
       db.prepare(`
         INSERT INTO clients (id, user_id, email, name, area, category, description, phone, website, times, denomination, package, status, trial_start, is_paid, listing_id, registered_at, data_json)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         clientId, userId, email, name, body.area, body.category, body.description, body.phone || '',
-        body.website || '', body.times || '', body.denomination || '', body.package || 'Free',
+        body.website || '', body.times || '', body.denomination || '', chosenPackage,
         'pending', now, 0, listingId, now, JSON.stringify({ keywords: [], payments: [] })
       );
     });
     tx();
 
-    events.emit('user.registered', { email, name, area: body.area, clientId }).catch(() => {});
+    events.emit('user.registered', { email, name, area: body.area, clientId, package: chosenPackage }).catch(() => {});
 
     if (body.website) {
       dnsService.ensureClientSite(db, { id: clientId, name, website: body.website }).catch(() => {});
     }
 
-    const client = clientToApi(db.prepare('SELECT * FROM clients WHERE id = ?').get(clientId));
+    const clientRow = db.prepare('SELECT * FROM clients WHERE id = ?').get(clientId);
+    const client = clientToApi(clientRow);
+    const entitlements = getEntitlements(clientRow);
     const token = signToken({ sub: userId, email, role: 'church-owner', clientId });
-    res.json({ ok: true, client, user: { id: userId, email, name, role: 'church-owner' }, token });
+    res.json({ ok: true, client, entitlements, user: { id: userId, email, name, role: 'church-owner' }, token });
   });
 
   router.post('/auth/member', authLimiter, (req, res) => {
     const email = (req.body?.email || '').trim().toLowerCase();
-    const password = req.body?.password || '';
+    const password = String(req.body?.password || '');
+
+    if (!email || !password) {
+      return res.status(401).json({ ok: false, error: 'Email and password are required' });
+    }
 
     let user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-    if (!user) return res.status(401).json({ ok: false, error: 'Invalid email or password' });
-
-    if (password && !bcrypt.compareSync(password, user.password_hash)) {
+    if (!user || !user.password_hash || !bcrypt.compareSync(password, user.password_hash)) {
       return res.status(401).json({ ok: false, error: 'Invalid email or password' });
     }
 
@@ -667,7 +1007,7 @@ function createRouter(db, limiters = {}) {
     }
 
     const token = signToken({ sub: user.id, email, role: user.role, clientId: client.id });
-    res.json({ ok: true, client: clientToApi(client), user: { id: user.id, email, name: user.name, role: user.role }, token });
+    res.json({ ok: true, client: clientToApi(client), entitlements: getEntitlements(client), user: { id: user.id, email, name: user.name, role: user.role }, token });
   });
 
   router.post('/auth/admin', authLimiter, (req, res) => {
@@ -712,23 +1052,39 @@ function createRouter(db, limiters = {}) {
     res.json({ ok: true, message: 'If that email exists, a reset link has been sent.' });
   });
 
-  router.post('/auth/reset', (req, res) => {
+  router.post('/auth/reset', authLimiter, (req, res) => {
     const { token, password } = req.body || {};
+    if (!token || typeof token !== 'string') {
+      return res.status(400).json({ ok: false, error: 'Reset token required' });
+    }
+    if (!password || typeof password !== 'string' || password.length < 6) {
+      return res.status(400).json({ ok: false, error: 'Password must be at least 6 characters' });
+    }
     const row = db.prepare('SELECT * FROM password_resets WHERE token = ?').get(token);
     if (!row || new Date(row.expires_at) < new Date()) {
       return res.status(400).json({ ok: false, error: 'Invalid or expired reset token' });
     }
-    const hash = bcrypt.hashSync(password || uuid(), 10);
+    const hash = bcrypt.hashSync(password, 10);
     db.prepare('UPDATE users SET password_hash = ? WHERE email = ?').run(hash, row.email);
     db.prepare('DELETE FROM password_resets WHERE token = ?').run(token);
     res.json({ ok: true, message: 'Password updated' });
   });
 
   router.get('/auth/me', authRequired, (req, res) => {
-    const client = req.user.clientId
-      ? clientToApi(db.prepare('SELECT * FROM clients WHERE id = ?').get(req.user.clientId))
-      : null;
-    res.json({ ok: true, user: req.user, client });
+    const clientRow = findClientForUser(db, req.user);
+    const client = clientRow ? clientToApi(clientRow) : null;
+    const entitlements = req.user.role === 'admin'
+      ? getEntitlements({ package: 'Premium', is_paid: 1 })
+      : getEntitlements(clientRow);
+    res.json({ ok: true, user: req.user, client, entitlements });
+  });
+
+  router.get('/billing/entitlements', authRequired, (req, res) => {
+    const clientRow = findClientForUser(db, req.user);
+    const entitlements = req.user.role === 'admin'
+      ? getEntitlements({ package: 'Premium', is_paid: 1 })
+      : getEntitlements(clientRow);
+    res.json({ ok: true, ...entitlements, plans: PLAN_CATALOG });
   });
 
   /* ─── CLIENTS ─── */
@@ -744,9 +1100,12 @@ function createRouter(db, limiters = {}) {
       return res.status(403).json({ error: 'Forbidden' });
     }
     const patch = req.body || {};
+    const isAdmin = req.user.role === 'admin';
     const fields = [];
     const vals = [];
-    const allowed = ['name', 'area', 'category', 'description', 'phone', 'website', 'times', 'package', 'status', 'is_paid'];
+    const allowed = isAdmin
+      ? ['name', 'area', 'category', 'description', 'phone', 'website', 'times', 'package', 'status', 'is_paid']
+      : ['name', 'area', 'category', 'description', 'phone', 'website', 'times'];
     for (const k of allowed) {
       if (patch[k] !== undefined) {
         if (k === 'is_paid') {
@@ -762,11 +1121,25 @@ function createRouter(db, limiters = {}) {
       vals.push(req.params.id);
       db.prepare(`UPDATE clients SET ${fields.join(', ')} WHERE id = ?`).run(...vals);
     }
-    if (patch.status === 'approved' && row.listing_id) {
-      db.prepare('UPDATE listings SET status = ? WHERE id = ?').run('live', row.listing_id);
+    const updatedRow = db.prepare('SELECT * FROM clients WHERE id = ?').get(req.params.id);
+    if (isAdmin && updatedRow?.listing_id) {
+      const ent = getEntitlements(updatedRow);
+      if (patch.status === 'approved') {
+        db.prepare('UPDATE listings SET status = ?, featured = ?, sticky = ?, level = ? WHERE id = ?').run(
+          'live', ent.features.featuredPlacement ? 1 : 0, ent.features.homepageRotation ? 1 : 0, ent.tier, updatedRow.listing_id
+        );
+      } else if (patch.package !== undefined || patch.is_paid !== undefined) {
+        db.prepare('UPDATE listings SET featured = ?, sticky = ?, level = ? WHERE id = ?').run(
+          ent.features.featuredPlacement ? 1 : 0, ent.features.homepageRotation ? 1 : 0, ent.tier, updatedRow.listing_id
+        );
+      }
+      const liveListing = db.prepare('SELECT * FROM listings WHERE id = ?').get(updatedRow.listing_id);
+      if (liveListing && (liveListing.status === 'live' || liveListing.status === 'approved')) {
+        pineconeService.upsertChurch(listingToApi(liveListing)).catch(() => {});
+      }
     }
-    const updated = clientToApi(db.prepare('SELECT * FROM clients WHERE id = ?').get(req.params.id));
-    if (patch.status === 'approved' && row.status !== 'approved') {
+    const updated = clientToApi(updatedRow);
+    if (isAdmin && patch.status === 'approved' && row.status !== 'approved') {
       events.emit('client.approved', { email: updated.email, name: updated.name, clientId: updated.id }).catch(() => {});
     }
     if (patch.website) {
@@ -778,16 +1151,161 @@ function createRouter(db, limiters = {}) {
   /* ─── LISTINGS ─── */
   router.get('/listings', (req, res) => {
     const status = req.query.status || 'live';
-    const rows = status === 'all'
-      ? db.prepare('SELECT * FROM listings ORDER BY name').all()
-      : db.prepare('SELECT * FROM listings WHERE status = ? OR status = ? ORDER BY featured DESC, name').all(status, 'approved');
+    let rows;
+    if (status === 'all') {
+      rows = db.prepare('SELECT * FROM listings ORDER BY name').all();
+    } else if (status === 'live') {
+      rows = db.prepare('SELECT * FROM listings WHERE status = ? OR status = ? ORDER BY featured DESC, name').all('live', 'approved');
+    } else {
+      rows = db.prepare('SELECT * FROM listings WHERE status = ? ORDER BY featured DESC, name').all(status);
+    }
     res.json(rows.map(listingToApi));
+  });
+
+  router.get('/listings/semantic-search', async (req, res) => {
+    const q = String(req.query.q || req.query.query || '').trim();
+    const area = req.query.area ? String(req.query.area).trim() : undefined;
+    const denomination = req.query.denomination ? String(req.query.denomination).trim() : undefined;
+    const category = req.query.category ? String(req.query.category).trim() : undefined;
+    const topK = parseInt(req.query.topK || req.query.limit || '12', 10) || 12;
+    const result = await pineconeService.searchChurches(db, { query: q, area, denomination, category, topK, rerank: true });
+    res.json(result);
+  });
+
+  router.get('/listings/featured', (req, res) => {
+    const limit = Math.min(12, Math.max(1, parseInt(req.query.limit || '6', 10) || 6));
+    let rows = db.prepare(`
+      SELECT * FROM listings
+      WHERE status IN ('live', 'approved') AND (featured = 1 OR sticky = 1 OR level = 'premium')
+      ORDER BY sticky DESC, featured DESC, updated_at DESC
+    `).all();
+    if (rows.length < Math.min(3, limit)) {
+      const fallback = db.prepare(`
+        SELECT * FROM listings WHERE status IN ('live', 'approved') ORDER BY featured DESC, name LIMIT ?
+      `).all(limit);
+      const seen = new Set(rows.map((r) => r.id));
+      for (const f of fallback) {
+        if (!seen.has(f.id)) { rows.push(f); seen.add(f.id); }
+        if (rows.length >= limit) break;
+      }
+    }
+    // Rotate Premium homepage placement hourly (or on request) so all Premium churches get fair top exposure
+    if (rows.length > 1) {
+      const slot = Math.floor(Date.now() / 3600000) % rows.length;
+      rows = rows.slice(slot).concat(rows.slice(0, slot));
+    }
+    res.json({ ok: true, count: rows.slice(0, limit).length, listings: rows.slice(0, limit).map(listingToApi) });
+  });
+
+  router.get('/listings/custom-landing', authRequired, (req, res) => {
+    const clientRow = findClientForUser(db, req.user);
+    const ent = req.user.role === 'admin'
+      ? getEntitlements({ package: 'Premium', is_paid: 1 })
+      : getEntitlements(clientRow);
+    let extra = {};
+    try { extra = clientRow?.data_json ? JSON.parse(clientRow.data_json) || {} : {}; } catch { extra = {}; }
+    const listing = clientRow?.listing_id
+      ? db.prepare('SELECT slug, name FROM listings WHERE id = ?').get(clientRow.listing_id)
+      : null;
+    res.json({
+      ok: true,
+      allowed: ent.features.customLandingPage,
+      tier: ent.tier,
+      customLanding: extra.customLanding || {
+        headline: listing?.name || clientRow?.name || '',
+        subheadline: '',
+        welcomeBanner: '',
+        ctaLabel: 'Plan Your Visit',
+        ctaUrl: clientRow?.website || '',
+        seoTitle: '',
+        seoDescription: '',
+      },
+      landingUrl: listing?.slug ? `/churches/${listing.slug}.html` : null,
+    });
+  });
+
+  router.patch('/listings/custom-landing', authRequired, requireFeature(db, 'customLandingPage'), (req, res) => {
+    const clientRow = req.clientRow || findClientForUser(db, req.user);
+    if (!clientRow) return res.status(404).json({ ok: false, error: 'Client account required' });
+    const body = req.body || {};
+    let extra = {};
+    try { extra = clientRow.data_json ? JSON.parse(clientRow.data_json) || {} : {}; } catch { extra = {}; }
+    const nextCustom = {
+      headline: String(body.headline ?? extra.customLanding?.headline ?? clientRow.name ?? '').trim().slice(0, 140),
+      subheadline: String(body.subheadline ?? extra.customLanding?.subheadline ?? '').trim().slice(0, 260),
+      welcomeBanner: String(body.welcomeBanner ?? extra.customLanding?.welcomeBanner ?? '').trim().slice(0, 400),
+      ctaLabel: String(body.ctaLabel ?? extra.customLanding?.ctaLabel ?? 'Plan Your Visit').trim().slice(0, 60),
+      ctaUrl: String(body.ctaUrl ?? extra.customLanding?.ctaUrl ?? clientRow.website ?? '').trim().slice(0, 300),
+      seoTitle: String(body.seoTitle ?? extra.customLanding?.seoTitle ?? '').trim().slice(0, 120),
+      seoDescription: String(body.seoDescription ?? extra.customLanding?.seoDescription ?? '').trim().slice(0, 220),
+      updatedAt: new Date().toISOString(),
+    };
+    if (nextCustom.ctaUrl && !/^https?:\/\//i.test(nextCustom.ctaUrl) && !nextCustom.ctaUrl.startsWith('/')) {
+      return res.status(400).json({ ok: false, error: 'CTA URL must start with http://, https://, or /' });
+    }
+    extra.customLanding = nextCustom;
+    db.prepare('UPDATE clients SET data_json = ? WHERE id = ?').run(JSON.stringify(extra), clientRow.id);
+    const listing = clientRow.listing_id
+      ? db.prepare('SELECT slug FROM listings WHERE id = ?').get(clientRow.listing_id)
+      : null;
+    res.json({
+      ok: true,
+      customLanding: nextCustom,
+      landingUrl: listing?.slug ? `/churches/${listing.slug}.html` : null,
+    });
+  });
+
+  router.get('/listings/:id/similar', async (req, res) => {
+    const topK = Math.min(12, Math.max(1, parseInt(req.query.topK || req.query.limit || '4', 10) || 4));
+    const result = await pineconeService.findSimilarChurches(db, req.params.id, { topK });
+    if (!result.ok) return res.status(404).json(result);
+    res.json(result);
   });
 
   router.get('/listings/:id', (req, res) => {
     const row = db.prepare('SELECT * FROM listings WHERE id = ? OR slug = ?').get(req.params.id, req.params.id);
     if (!row) return res.status(404).json({ error: 'Not found' });
-    res.json(listingToApi(row));
+    const api = listingToApi(row);
+    const locations = db.prepare('SELECT * FROM church_locations WHERE listing_id = ? OR (client_id IS NOT NULL AND client_id = ?) ORDER BY is_primary DESC, created_at ASC')
+      .all(row.id, row.client_id || '__none__');
+    const eventsList = db.prepare("SELECT * FROM church_events WHERE status = 'live' AND (listing_id = ? OR (client_id IS NOT NULL AND client_id = ?)) ORDER BY created_at DESC LIMIT 10")
+      .all(row.id, row.client_id || '__none__');
+    let customLanding = null;
+    if (row.client_id) {
+      const owner = db.prepare('SELECT * FROM clients WHERE id = ?').get(row.client_id);
+      if (owner && getEntitlements(owner).features.customLandingPage && owner.data_json) {
+        try { customLanding = JSON.parse(owner.data_json)?.customLanding || null; } catch { customLanding = null; }
+      }
+    }
+    res.json({ ...api, locations, events: eventsList, customLanding });
+  });
+
+  router.post('/listings/optimize', authRequired, requireFeature(db, 'seoBoost'), formLimiter, async (req, res) => {
+    const body = req.body || {};
+    const client = req.user.clientId
+      ? db.prepare('SELECT * FROM clients WHERE id = ?').get(req.user.clientId)
+      : null;
+    const listing = {
+      name: body.name || client?.name || '',
+      area: body.area || client?.area || 'Dallas-Fort Worth',
+      denomination: body.denomination || client?.denomination || '',
+      category: body.category || client?.category || 'Church',
+      times: body.times || client?.times || '',
+      phone: body.phone || client?.phone || '',
+      website: body.website || client?.website || '',
+      description: body.description || client?.description || '',
+    };
+    if (!listing.name) return res.status(400).json({ ok: false, error: 'Church name required' });
+
+    const playbookHits = await pineconeService.searchPlaybooks({
+      query: 'local SEO copywriting description conversion optimization',
+      topK: 2,
+    });
+    const result = await geminiService.optimizeChurchListing({
+      listing,
+      playbooks: playbookHits.results || [],
+    });
+    res.json({ ok: true, ...result });
   });
 
   router.post('/listings', authRequired, (req, res) => {
@@ -801,29 +1319,55 @@ function createRouter(db, limiters = {}) {
     const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(cid);
     if (!client) return res.status(404).json({ error: 'Client not found' });
 
-    const d = data || req.body.data || req.body;
-    const listingId = client.listing_id;
+    const d = data || req.body.data || req.body || {};
+    let listingId = client.listing_id;
     const now = new Date().toISOString();
+    const nextName = d.name ?? client.name;
+    const nextArea = d.area ?? client.area ?? 'Dallas';
+    const nextDesc = d.description ?? d.desc ?? client.description ?? '';
+    const nextPhone = d.phone ?? client.phone ?? '';
+    const nextWebsite = d.website ?? client.website ?? '';
+    const nextTimes = d.times ?? client.times ?? '';
 
     if (listingId) {
       db.prepare(`
         UPDATE listings SET name=?, area=?, description=?, full_description=?, phone=?, website=?, times=?, updated_at=?
         WHERE id=?
-      `).run(d.name || client.name, d.area || client.area, d.description || d.desc, d.description || d.desc,
-        d.phone || client.phone, d.website || client.website, d.times || client.times, now, listingId);
+      `).run(nextName, nextArea, nextDesc, nextDesc, nextPhone, nextWebsite, nextTimes, now, listingId);
+    } else {
+      listingId = uuid();
+      const slug = uniqueSlug(db, nextName);
       db.prepare(`
-        UPDATE clients SET name=?, area=?, description=?, phone=?, website=?, times=?
-        WHERE id=?
-      `).run(d.name || client.name, d.area || client.area, d.description || d.desc,
-        d.phone || client.phone, d.website || client.website, d.times || client.times, cid);
+        INSERT INTO listings (id, client_id, slug, name, area, category, description, full_description, phone, email, website, times, address, denomination, tags_json, image, status, source, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        listingId, cid, slug, nextName, nextArea, client.category || 'Church',
+        nextDesc, nextDesc, nextPhone, client.email || '', nextWebsite, nextTimes,
+        nextArea + ', TX', client.denomination || 'Community', JSON.stringify([client.category || 'Church']),
+        'images/18.jpg', client.status === 'approved' ? 'live' : 'pending', 'portal', now
+      );
+      db.prepare('UPDATE clients SET listing_id = ? WHERE id = ?').run(listingId, cid);
     }
+    db.prepare(`
+      UPDATE clients SET name=?, area=?, description=?, phone=?, website=?, times=?
+      WHERE id=?
+    `).run(nextName, nextArea, nextDesc, nextPhone, nextWebsite, nextTimes, cid);
 
     const listing = db.prepare('SELECT * FROM listings WHERE id = ?').get(listingId);
-    const website = d.website || client.website;
-    if (website) {
-      dnsService.ensureClientSite(db, { id: cid, name: d.name || client.name, website }).catch(() => {});
+    if (listing && (listing.status === 'live' || listing.status === 'approved')) {
+      pineconeService.upsertChurch(listingToApi(listing)).catch(() => {});
+    }
+    if (nextWebsite) {
+      dnsService.ensureClientSite(db, { id: cid, name: nextName, website: nextWebsite }).catch(() => {});
     }
     res.json(listingToApi(listing));
+  });
+
+  router.delete('/listings/:id', adminRequired, (req, res) => {
+    const row = db.prepare('SELECT id, slug FROM listings WHERE id = ? OR slug = ?').get(req.params.id, req.params.id);
+    if (!row) return res.status(404).json({ ok: false, error: 'Listing not found' });
+    db.prepare('DELETE FROM listings WHERE id = ?').run(row.id);
+    res.json({ ok: true, id: row.id, slug: row.slug });
   });
 
   /* ─── BILLING ─── */
@@ -865,19 +1409,20 @@ function createRouter(db, limiters = {}) {
       orderId, client.id, client.email, 'dev', amount, plan, 'success', ref, coupon || null, now
     );
     db.prepare('INSERT INTO invoices (id, order_id, client_id, amount, plan, gateway, status, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
-      'INV-' + Date.now(), orderId, client.id, amount, plan, 'dev', 'paid', now
+      'INV-' + Date.now() + '-' + uuid().slice(0, 6), orderId, client.id, amount, plan, 'dev', 'paid', now
     );
     db.prepare('UPDATE clients SET is_paid = 1, package = ?, subscription_status = ? WHERE id = ?').run(
       plan.charAt(0).toUpperCase() + plan.slice(1), 'active', client.id
     );
     if (client.listingId) {
       db.prepare('UPDATE listings SET featured = ?, sticky = ?, level = ? WHERE id = ?').run(
-        1, plan === 'premium' ? 1 : 0, plan, client.listingId
+        plan === 'premium' ? 1 : 0, plan === 'premium' ? 1 : 0, plan, client.listingId
       );
     }
     events.emit('payment.completed', { email: client.email, amount, plan, clientId: client.id, gateway: 'dev' }).catch(() => {});
-    const updated = clientToApi(db.prepare('SELECT * FROM clients WHERE id = ?').get(client.id));
-    res.json({ ok: true, order: { ref, amount, plan }, client: updated, devMode: true });
+    const updatedRow = db.prepare('SELECT * FROM clients WHERE id = ?').get(client.id);
+    const updated = clientToApi(updatedRow);
+    res.json({ ok: true, order: { ref, amount, plan }, client: updated, entitlements: getEntitlements(updatedRow), devMode: true });
   });
 
   router.post('/billing/portal', authRequired, async (req, res) => {
@@ -934,14 +1479,20 @@ function createRouter(db, limiters = {}) {
       orderId, client.id, client.email, 'dev', amount, plan, 'success', ref, req.body?.coupon || null, now
     );
     db.prepare('INSERT INTO invoices (id, order_id, client_id, amount, plan, gateway, status, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
-      'INV-' + Date.now(), orderId, client.id, amount, plan, 'dev', 'paid', now
+      'INV-' + Date.now() + '-' + uuid().slice(0, 6), orderId, client.id, amount, plan, 'dev', 'paid', now
     );
     db.prepare('UPDATE clients SET is_paid = 1, package = ?, subscription_status = ? WHERE id = ?').run(
       plan.charAt(0).toUpperCase() + plan.slice(1), 'active', client.id
     );
+    if (client.listingId) {
+      db.prepare('UPDATE listings SET featured = ?, sticky = ?, level = ? WHERE id = ?').run(
+        plan === 'premium' ? 1 : 0, plan === 'premium' ? 1 : 0, plan, client.listingId
+      );
+    }
     events.emit('payment.completed', { email: client.email, amount, plan, clientId: client.id, gateway: 'dev' }).catch(() => {});
-    const updated = clientToApi(db.prepare('SELECT * FROM clients WHERE id = ?').get(client.id));
-    res.json({ ok: true, order: { ref, amount, plan }, client: updated });
+    const updatedRow = db.prepare('SELECT * FROM clients WHERE id = ?').get(client.id);
+    const updated = clientToApi(updatedRow);
+    res.json({ ok: true, order: { ref, amount, plan }, client: updated, entitlements: getEntitlements(updatedRow) });
   });
 
   /* ─── LEADS ─── */
@@ -990,8 +1541,13 @@ function createRouter(db, limiters = {}) {
     const id = uuid();
     const now = new Date().toISOString();
     if (to === 'admin') {
+      const clientRow = findClientForUser(db, req.user);
+      const isPriority = getEntitlements(clientRow).features.prioritySupport;
+      const taggedSubject = isPriority && !String(subject || '').startsWith('[PRIORITY]')
+        ? `[PRIORITY] ${subject || 'Message'}`
+        : (subject || 'Message');
       db.prepare('INSERT INTO support_tickets (id, email, name, topic, message, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
-        id, req.user.email, from || req.user.email, subject || 'Message', body || '', 'open', now
+        id, req.user.email, from || req.user.email, taggedSubject, body || '', 'open', now
       );
     } else {
       db.prepare('INSERT INTO messages (id, user_id, from_name, subject, body, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
@@ -1001,16 +1557,268 @@ function createRouter(db, limiters = {}) {
     res.json({ ok: true });
   });
 
-  /* ─── SUPPORT ─── */
+  /* ─── SUPPORT & PRIORITY TRAINING CALLS ─── */
   router.post('/support', formLimiter, (req, res) => {
     const body = req.body || {};
     const id = uuid();
     const now = new Date().toISOString();
+    const email = String(body.email || '').trim().toLowerCase();
+    const clientRow = email ? db.prepare('SELECT * FROM clients WHERE email = ?').get(email) : null;
+    const isPriority = clientRow ? getEntitlements(clientRow).features.prioritySupport : false;
+    const rawTopic = String(body.topic || 'General');
+    const topic = isPriority && !rawTopic.startsWith('[PRIORITY]') ? `[PRIORITY] ${rawTopic}` : rawTopic;
     db.prepare('INSERT INTO support_tickets (id, email, name, topic, message, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
-      id, body.email || '', body.name || '', body.topic || 'General', body.message || body.topic || '', 'open', now
+      id, body.email || '', body.name || '', topic, body.message || body.topic || '', 'open', now
     );
-    events.emit('support.created', { id, ...body }).catch(() => {});
-    res.json({ ok: true, id });
+    events.emit('support.created', { id, ...body, topic, priority: isPriority }).catch(() => {});
+    res.json({ ok: true, id, priority: isPriority, sla: isPriority ? 'Priority (< 2 business hours)' : 'Standard (1–2 business days)' });
+  });
+
+  router.post('/support/training-call', authRequired, requireFeature(db, 'trainingCalls'), (req, res) => {
+    const body = req.body || {};
+    const preferredDate = String(body.preferredDate || '').trim();
+    const preferredTime = String(body.preferredTime || '').trim();
+    const topic = String(body.topic || 'SEO & Growth Strategy').trim().slice(0, 120);
+    const phone = String(body.phone || req.clientRow?.phone || '').trim().slice(0, 40);
+    if (!preferredDate || !preferredTime) {
+      return res.status(400).json({ ok: false, error: 'Preferred date and time are required' });
+    }
+    const id = uuid();
+    const now = new Date().toISOString();
+    const fullTopic = `[PRIORITY TRAINING CALL] ${topic}`;
+    const message = [
+      `Church: ${req.clientRow?.name || req.user.email}`,
+      `Preferred Date: ${preferredDate}`,
+      `Preferred Time: ${preferredTime}`,
+      phone ? `Phone: ${phone}` : '',
+      body.notes ? `Notes: ${String(body.notes).trim().slice(0, 500)}` : '',
+    ].filter(Boolean).join('\n');
+    db.prepare('INSERT INTO support_tickets (id, email, name, topic, message, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+      id, req.user.email, req.clientRow?.name || req.user.email, fullTopic, message, 'open', now
+    );
+    events.emit('support.created', { id, email: req.user.email, topic: fullTopic, message, priority: true }).catch(() => {});
+    res.json({
+      ok: true,
+      ticket: { id, topic: fullTopic, preferredDate, preferredTime, status: 'open', createdAt: now },
+      sla: 'Priority (< 2 business hours)',
+    });
+  });
+
+  /* ─── EVENTS (Free calendar view; Standard+ event promotion) ─── */
+  router.get('/events', (req, res) => {
+    const area = String(req.query.area || '').trim();
+    const q = String(req.query.q || '').trim().toLowerCase();
+    let rows = db.prepare("SELECT * FROM church_events WHERE status = 'live' ORDER BY featured DESC, event_date ASC, created_at DESC LIMIT 200").all();
+    if (area) rows = rows.filter((e) => String(e.area || '').toLowerCase() === area.toLowerCase());
+    if (q) {
+      rows = rows.filter((e) =>
+        `${e.title} ${e.church_name} ${e.area} ${e.category} ${e.description}`.toLowerCase().includes(q)
+      );
+    }
+    res.json({
+      ok: true,
+      count: rows.length,
+      events: rows.map((e) => ({
+        id: e.id,
+        clientId: e.client_id,
+        listingId: e.listing_id,
+        churchName: e.church_name,
+        title: e.title,
+        area: e.area,
+        eventDate: e.event_date,
+        times: e.times,
+        category: e.category,
+        description: e.description,
+        location: e.location,
+        registrationUrl: e.registration_url,
+        image: e.image || 'images/18.jpg',
+        featured: !!e.featured,
+        promoted: true,
+        status: e.status,
+        createdAt: e.created_at,
+      })),
+    });
+  });
+
+  router.get('/events/mine', authRequired, (req, res) => {
+    const clientRow = findClientForUser(db, req.user);
+    const ent = req.user.role === 'admin'
+      ? getEntitlements({ package: 'Premium', is_paid: 1 })
+      : getEntitlements(clientRow);
+    const rows = req.user.role === 'admin'
+      ? db.prepare('SELECT * FROM church_events ORDER BY created_at DESC LIMIT 100').all()
+      : (clientRow
+        ? db.prepare('SELECT * FROM church_events WHERE client_id = ? ORDER BY created_at DESC').all(clientRow.id)
+        : []);
+    res.json({
+      ok: true,
+      canPromote: ent.features.eventPromotion,
+      tier: ent.tier,
+      events: rows.map((e) => ({
+        id: e.id,
+        title: e.title,
+        churchName: e.church_name,
+        area: e.area,
+        eventDate: e.event_date,
+        times: e.times,
+        category: e.category,
+        description: e.description,
+        location: e.location,
+        registrationUrl: e.registration_url,
+        featured: !!e.featured,
+        status: e.status,
+        createdAt: e.created_at,
+      })),
+    });
+  });
+
+  router.post('/events', authRequired, requireFeature(db, 'eventPromotion'), (req, res) => {
+    const body = req.body || {};
+    const title = String(body.title || '').trim().slice(0, 140);
+    if (!title) return res.status(400).json({ ok: false, error: 'Event title is required' });
+    const clientRow = req.clientRow || findClientForUser(db, req.user);
+    const id = uuid();
+    const now = new Date().toISOString();
+    const isFeatured = req.entitlements?.features?.featuredPlacement ? 1 : 0;
+    const regUrl = String(body.registrationUrl || '').trim().slice(0, 300);
+    if (regUrl && !/^https?:\/\//i.test(regUrl) && !regUrl.startsWith('/')) {
+      return res.status(400).json({ ok: false, error: 'Registration URL must start with http://, https://, or /' });
+    }
+    db.prepare(`
+      INSERT INTO church_events (id, client_id, listing_id, church_name, title, area, event_date, times, category, description, location, registration_url, image, featured, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id,
+      clientRow?.id || null,
+      clientRow?.listing_id || null,
+      String(body.churchName || clientRow?.name || 'DFW Church').slice(0, 140),
+      title,
+      String(body.area || clientRow?.area || 'Dallas').slice(0, 80),
+      String(body.eventDate || '').slice(0, 40),
+      String(body.times || '').slice(0, 80),
+      String(body.category || 'Community Event').slice(0, 60),
+      String(body.description || '').slice(0, 1200),
+      String(body.location || '').slice(0, 200),
+      regUrl,
+      String(body.image || 'images/18.jpg').slice(0, 200),
+      isFeatured,
+      'live',
+      now
+    );
+    const created = db.prepare('SELECT * FROM church_events WHERE id = ?').get(id);
+    events.emit('event.created', {
+      id: created.id,
+      title: created.title,
+      churchName: created.church_name,
+      area: created.area,
+      eventDate: created.event_date,
+      category: created.category,
+    }).catch(() => {});
+    res.json({
+      ok: true,
+      event: {
+        id: created.id,
+        title: created.title,
+        churchName: created.church_name,
+        area: created.area,
+        eventDate: created.event_date,
+        times: created.times,
+        category: created.category,
+        description: created.description,
+        location: created.location,
+        registrationUrl: created.registration_url,
+        featured: !!created.featured,
+        promoted: true,
+        status: created.status,
+        createdAt: created.created_at,
+      },
+    });
+  });
+
+  router.delete('/events/:id', authRequired, (req, res) => {
+    const row = db.prepare('SELECT * FROM church_events WHERE id = ?').get(req.params.id);
+    if (!row) return res.status(404).json({ ok: false, error: 'Event not found' });
+    if (req.user.role !== 'admin' && row.client_id !== req.user.clientId) {
+      return res.status(403).json({ ok: false, error: 'Forbidden' });
+    }
+    db.prepare('DELETE FROM church_events WHERE id = ?').run(req.params.id);
+    res.json({ ok: true, deleted: true });
+  });
+
+  /* ─── MULTI-LOCATION CAMPUSES (Premium) ─── */
+  router.get('/locations', authRequired, (req, res) => {
+    const clientRow = findClientForUser(db, req.user);
+    const ent = req.user.role === 'admin'
+      ? getEntitlements({ package: 'Premium', is_paid: 1 })
+      : getEntitlements(clientRow);
+    const rows = clientRow
+      ? db.prepare('SELECT * FROM church_locations WHERE client_id = ? ORDER BY is_primary DESC, created_at ASC').all(clientRow.id)
+      : [];
+    res.json({
+      ok: true,
+      allowed: ent.features.multiLocation,
+      tier: ent.tier,
+      locations: rows.map((l) => ({
+        id: l.id,
+        name: l.name,
+        area: l.area,
+        address: l.address,
+        phone: l.phone,
+        times: l.times,
+        isPrimary: !!l.is_primary,
+        createdAt: l.created_at,
+      })),
+    });
+  });
+
+  router.post('/locations', authRequired, requireFeature(db, 'multiLocation'), (req, res) => {
+    const clientRow = req.clientRow || findClientForUser(db, req.user);
+    if (!clientRow) return res.status(404).json({ ok: false, error: 'Client account required' });
+    const body = req.body || {};
+    const name = String(body.name || '').trim().slice(0, 120);
+    const area = String(body.area || '').trim().slice(0, 80);
+    if (!name || !area) return res.status(400).json({ ok: false, error: 'Campus name and DFW area are required' });
+    const id = uuid();
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO church_locations (id, client_id, listing_id, name, area, address, phone, times, is_primary, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id,
+      clientRow.id,
+      clientRow.listing_id || null,
+      name,
+      area,
+      String(body.address || '').trim().slice(0, 220),
+      String(body.phone || clientRow.phone || '').trim().slice(0, 40),
+      String(body.times || clientRow.times || '').trim().slice(0, 120),
+      body.isPrimary ? 1 : 0,
+      now
+    );
+    const row = db.prepare('SELECT * FROM church_locations WHERE id = ?').get(id);
+    res.json({
+      ok: true,
+      location: {
+        id: row.id,
+        name: row.name,
+        area: row.area,
+        address: row.address,
+        phone: row.phone,
+        times: row.times,
+        isPrimary: !!row.is_primary,
+        createdAt: row.created_at,
+      },
+    });
+  });
+
+  router.delete('/locations/:id', authRequired, requireFeature(db, 'multiLocation'), (req, res) => {
+    const row = db.prepare('SELECT * FROM church_locations WHERE id = ?').get(req.params.id);
+    if (!row) return res.status(404).json({ ok: false, error: 'Location not found' });
+    if (req.user.role !== 'admin' && row.client_id !== req.user.clientId) {
+      return res.status(403).json({ ok: false, error: 'Forbidden' });
+    }
+    db.prepare('DELETE FROM church_locations WHERE id = ?').run(req.params.id);
+    res.json({ ok: true, deleted: true });
   });
 
   router.get('/support', adminRequired, (req, res) => {
@@ -1037,13 +1845,15 @@ function createRouter(db, limiters = {}) {
     const body = req.body || {};
     const id = uuid();
     const now = new Date().toISOString();
-    const email = (body.email || req.user.email || '').trim().toLowerCase();
+    const isAdmin = req.user.role === 'admin';
+    const email = (isAdmin && body.email ? body.email : req.user.email || '').trim().toLowerCase();
+    const paidFlag = isAdmin && body.paid ? 1 : 0;
     db.prepare(`
       INSERT INTO claims (id, email, name, listing_id, proof, paid, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id, email, body.name || req.user.email, body.listingId || body.listing_id || '',
-      body.proof || '', body.paid ? 1 : 0, 'pending', now
+      body.proof || '', paidFlag, 'pending', now
     );
     res.json({ ok: true, claim: claimToApi(db.prepare('SELECT * FROM claims WHERE id = ?').get(id)) });
   });
@@ -1059,6 +1869,8 @@ function createRouter(db, limiters = {}) {
       if (client && listing) {
         db.prepare('UPDATE clients SET listing_id = ? WHERE id = ?').run(listing.id, client.id);
         db.prepare('UPDATE listings SET client_id = ?, status = ? WHERE id = ?').run(client.id, 'live', listing.id);
+        const updatedListing = db.prepare('SELECT * FROM listings WHERE id = ?').get(listing.id);
+        if (updatedListing) pineconeService.upsertChurch(listingToApi(updatedListing)).catch(() => {});
       }
     }
     res.json({ ok: true, claim: claimToApi(db.prepare('SELECT * FROM claims WHERE id = ?').get(req.params.id)) });
@@ -1098,13 +1910,18 @@ function createRouter(db, limiters = {}) {
     if (!listingId) return res.status(400).json({ ok: false, error: 'listingId required' });
     const id = uuid();
     const now = new Date().toISOString();
+    const starsRaw = parseInt(body.stars ?? '5', 10);
+    const stars = Math.min(5, Math.max(1, Number.isNaN(starsRaw) ? 5 : starsRaw));
+    const status = req.user.role === 'admin' && ['published', 'hidden', 'pending'].includes(body.status)
+      ? body.status
+      : 'published';
     db.prepare(`
       INSERT INTO reviews (id, listing_id, author, email, stars, text, criteria_json, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
-      id, listingId, body.author || req.user.email, body.email || req.user.email,
-      parseInt(body.stars || '5', 10), body.text || '', JSON.stringify(body.criteria || {}),
-      body.status || 'published', now
+      id, listingId, body.author || req.user.email, req.user.email,
+      stars, String(body.text || '').slice(0, 2000), JSON.stringify(body.criteria || {}),
+      status, now
     );
     res.json({ ok: true, review: reviewToApi(db.prepare('SELECT * FROM reviews WHERE id = ?').get(id)) });
   });
@@ -1121,9 +1938,12 @@ function createRouter(db, limiters = {}) {
       return res.status(403).json({ ok: false, error: 'Forbidden' });
     }
     const patch = req.body || {};
+    const isAdmin = req.user.role === 'admin';
     const fields = [];
     const vals = [];
-    const allowed = ['name', 'area', 'description', 'phone', 'website', 'times', 'status', 'featured', 'sticky', 'level'];
+    const allowed = isAdmin
+      ? ['name', 'area', 'description', 'phone', 'website', 'times', 'status', 'featured', 'sticky', 'level']
+      : ['name', 'area', 'description', 'phone', 'website', 'times'];
     for (const k of allowed) {
       if (patch[k] !== undefined) {
         if (k === 'description') {
@@ -1149,6 +1969,13 @@ function createRouter(db, limiters = {}) {
       db.prepare(`UPDATE listings SET ${fields.join(', ')} WHERE id = ?`).run(...vals);
     }
     const updated = db.prepare('SELECT * FROM listings WHERE id = ?').get(row.id);
+    if (updated) {
+      if (updated.status === 'live' || updated.status === 'approved') {
+        pineconeService.upsertChurch(listingToApi(updated)).catch(() => {});
+      } else {
+        pineconeService.deleteChurch(updated.slug || updated.id).catch(() => {});
+      }
+    }
     res.json(listingToApi(updated));
   });
 
@@ -1329,6 +2156,20 @@ function createRouter(db, limiters = {}) {
     const body = req.body || {};
     const id = uuid();
     const now = new Date().toISOString();
+    let dupNote = '';
+    let possibleDuplicates = [];
+    try {
+      const dupCheck = await pineconeService.checkDuplicates(db, {
+        name: body.name,
+        area: body.area,
+        description: body.description,
+        denomination: body.denomination,
+      });
+      possibleDuplicates = dupCheck.candidates || [];
+      if (possibleDuplicates.length) {
+        dupNote = '\nPossible existing matches: ' + possibleDuplicates.map((d) => `${d.name} (${d.area}, score=${d.score})`).join('; ');
+      }
+    } catch { /* non-blocking */ }
     const summary = [
       'Listing intake submission',
       'Name: ' + (body.name || ''),
@@ -1338,7 +2179,7 @@ function createRouter(db, limiters = {}) {
       'Website: ' + (body.website || ''),
       'Times: ' + (body.times || ''),
       'Description: ' + (body.description || ''),
-    ].join('\n');
+    ].join('\n') + dupNote;
     db.prepare('INSERT INTO support_tickets (id, email, name, topic, message, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
       id,
       body.email || body.phone || 'intake@upperroomdfw.com',
@@ -1348,8 +2189,8 @@ function createRouter(db, limiters = {}) {
       'open',
       now
     );
-    events.emit('support.created', { id, email: body.email, name: body.name, topic: 'Listing Submission', message: summary }).catch(() => {});
-    res.json({ ok: true, ticket: { id }, message: 'Submission received. Our team will review within 1–2 business days.' });
+    events.emit('support.created', { id, email: body.email, name: body.name, topic: 'Listing Submission', message: summary, possibleDuplicates }).catch(() => {});
+    res.json({ ok: true, ticket: { id }, possibleDuplicates, message: 'Submission received. Our team will review within 1–2 business days.' });
   });
 
   /* ─── OUTBOUND WEBHOOKS ─── */
@@ -1362,12 +2203,16 @@ function createRouter(db, limiters = {}) {
     if (!url || !/^https?:\/\//i.test(url)) {
       return res.status(400).json({ ok: false, error: 'Valid webhook URL required' });
     }
-    const hook = registerWebhook(db, {
-      url,
-      events: req.body?.events,
-      label: req.body?.label,
-    });
-    res.json({ ok: true, webhook: hook });
+    try {
+      const hook = registerWebhook(db, {
+        url,
+        events: req.body?.events,
+        label: req.body?.label,
+      });
+      res.json({ ok: true, webhook: hook });
+    } catch (err) {
+      res.status(400).json({ ok: false, error: err.message });
+    }
   });
 
   router.delete('/webhooks/:id', adminRequired, (req, res) => {
@@ -1387,9 +2232,11 @@ function createRouter(db, limiters = {}) {
   });
 
   /* ─── SHORT LINKS (TinyURL) ─── */
-  router.post('/links/shorten', async (req, res) => {
+  router.post('/links/shorten', formLimiter, async (req, res) => {
     const url = (req.body?.url || '').trim();
-    if (!url) return res.status(400).json({ ok: false, error: 'URL required' });
+    if (!url || !/^https?:\/\//i.test(url)) {
+      return res.status(400).json({ ok: false, error: 'Valid http(s) URL required' });
+    }
     const result = await shortenUrl(url, { alias: req.body?.alias, tags: req.body?.tags });
     if (!result.ok) return res.status(502).json(result);
 
@@ -1469,7 +2316,7 @@ function createRouter(db, limiters = {}) {
     res.json({ ok: true, assets: rows.map(assetToApi) });
   });
 
-  router.post('/media', authRequired, async (req, res) => {
+  router.post('/media', authRequired, requireFeature(db, 'verifiedProfile'), async (req, res) => {
     const body = req.body || {};
     const listingId = (body.listingId || body.listing_id || '').trim();
     const clientId = req.user.role === 'admin' ? (body.clientId || body.client_id) : req.user.clientId;
@@ -1556,7 +2403,7 @@ function createRouter(db, limiters = {}) {
     res.json({ ok: true, sites });
   });
 
-  router.post('/dns/sites', authRequired, async (req, res) => {
+  router.post('/dns/sites', authRequired, requireFeature(db, 'customDns'), async (req, res) => {
     const body = req.body || {};
     const domain = dnsService.normalizeDomain(body.domain);
     if (!domain) return res.status(400).json({ ok: false, error: 'Domain required' });
@@ -1651,6 +2498,47 @@ function createRouter(db, limiters = {}) {
     } catch (err) {
       res.status(400).json({ ok: false, error: err.message });
     }
+  });
+
+  /* ─── MODULAR DOMAIN ROUTERS (AUTOMATION, AI STUDIO, DISCOVERY, SMART OCR) ─── */
+  registerAutomationRoutes(router, {
+    db,
+    adminRequired,
+    requestOrigin,
+    buildOpenApiSpec,
+    automation,
+  });
+
+  const resolveStudioAccess = createStudioAccessResolver({
+    db,
+    findClientForUser,
+    getEntitlements,
+    aiProviders,
+  });
+
+  registerAiStudioRoutes(router, {
+    db,
+    authRequired,
+    adminRequired,
+    aiProviders,
+    aiStudio,
+    resolveStudioAccess,
+  });
+
+  registerDiscoveryRoutes(router, {
+    db,
+    adminRequired,
+    mapsDiscovery,
+  });
+
+  registerOcrRoutes(router, {
+    db,
+    authRequired,
+    adminRequired,
+    ocrLimiter,
+    ocrEngine,
+    mapsDiscovery,
+    resolveStudioAccess,
   });
 
   return router;

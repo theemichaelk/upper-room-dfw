@@ -1,0 +1,9 @@
+{
+  "name": "urdfw-playbooks",
+  "displayName": "Upper Room DFW Specialist Playbooks",
+  "version": "1.0.0",
+  "description": "Self-contained local specialist playbooks for Upper Room DFW SaaS (SEO, Stripe, Security, AI Search, Express/SQLite, Mobile, AWS).",
+  "homepage": "https://upperroomdfw.com",
+  "owner": "Upper Room DFW",
+  "sourceMode": "self-contained-local"
+}

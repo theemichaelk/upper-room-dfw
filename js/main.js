@@ -8,7 +8,10 @@ let savedChurches = new Set();
 function loadSavedChurches() {
   const saved = localStorage.getItem('urdfw_saved');
   if (saved) {
-    savedChurches = new Set(JSON.parse(saved));
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) savedChurches = new Set(parsed);
+    } catch { /* ignore malformed storage */ }
   }
   updateSavedCount();
 }
@@ -62,7 +65,9 @@ function showSavedChurches() {
 function showToast(message, duration = 3800) {
   const toast = document.createElement('div');
   toast.className = `fixed bottom-5 right-5 bg-slate-900 text-white px-5 py-3 rounded-2xl text-sm shadow-2xl flex items-center gap-x-2 z-[200]`;
-  toast.innerHTML = `<span>${message}</span>`;
+  const span = document.createElement('span');
+  span.textContent = String(message == null ? '' : message);
+  toast.appendChild(span);
   document.body.appendChild(toast);
   
   setTimeout(() => {
@@ -74,27 +79,55 @@ function showToast(message, duration = 3800) {
 
 function fakeAction(title, detail, opts) {
   opts = opts || {};
-  if (opts.maps && detail) {
-    window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(detail), '_blank');
-    return;
+  const titleStr = String(title || '');
+  const detailStr = String(detail || '');
+
+  // Upgrade legacy Directions calls into live Google Maps links
+  if (opts.maps || /^directions\b/i.test(titleStr)) {
+    const cleanAddr = detailStr
+      .replace(/\s*[—–.-]?\s*Google Maps would open(?: here)? in (?:a )?production(?: site)?\.?/gi, '')
+      .trim();
+    const query = cleanAddr || titleStr.replace(/^directions\s+to\s+/i, '').trim();
+    if (query) {
+      window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query), '_blank', 'noopener,noreferrer');
+      return;
+    }
   }
   if (opts.mailto && opts.email) {
-    window.location.href = 'mailto:' + opts.email + '?subject=' + encodeURIComponent(title);
+    window.location.href = 'mailto:' + encodeURIComponent(opts.email) + '?subject=' + encodeURIComponent(titleStr);
     return;
   }
   if (opts.tel && opts.phone) {
     window.location.href = 'tel:' + opts.phone.replace(/\D/g, '');
     return;
   }
+  // Upgrade legacy Contact Church calls to open the page's email link or lead contact modal
+  if (/^contact\b/i.test(titleStr)) {
+    const mailLink = document.querySelector('a[href^="mailto:"]');
+    const churchEmail = opts.email || (mailLink ? mailLink.getAttribute('href').replace(/^mailto:/i, '').split('?')[0] : '');
+    if (churchEmail) {
+      window.location.href = 'mailto:' + encodeURIComponent(churchEmail) + '?subject=' + encodeURIComponent('Inquiry via Upper Room DFW — ' + titleStr);
+      return;
+    }
+  }
+
   const modal = document.createElement('div');
   modal.className = 'fixed inset-0 bg-black/60 flex items-center justify-center z-[110] p-6';
-  modal.innerHTML = `
-    <div class="bg-white max-w-sm w-full rounded-3xl p-7 shadow">
-      <div class="text-xl font-semibold mb-2">${title}</div>
-      <p class="text-sm text-slate-600">${detail}</p>
-      <button onclick="this.closest('.fixed').remove()" class="mt-6 w-full py-3 bg-indigo-900 text-white text-sm font-semibold rounded-2xl">Got it</button>
-    </div>
-  `;
+  const card = document.createElement('div');
+  card.className = 'bg-white max-w-sm w-full rounded-3xl p-7 shadow';
+  const heading = document.createElement('div');
+  heading.className = 'text-xl font-semibold mb-2';
+  heading.textContent = titleStr;
+  const body = document.createElement('p');
+  body.className = 'text-sm text-slate-600';
+  body.textContent = detailStr;
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'mt-6 w-full py-3 bg-indigo-900 text-white text-sm font-semibold rounded-2xl';
+  closeBtn.textContent = 'Got it';
+  closeBtn.addEventListener('click', () => modal.remove());
+  card.append(heading, body, closeBtn);
+  modal.appendChild(card);
   document.body.appendChild(modal);
 }
 
@@ -211,11 +244,42 @@ function initKeyboardShortcuts() {
   });
 }
 
+async function upgradeSimilarChurches() {
+  const container = document.getElementById('similar-churches');
+  if (!container) return;
+  const match = (window.location.pathname || '').match(/\/churches\/([^/]+)\.html$/i);
+  if (!match || match[1].toLowerCase() === 'index') return;
+  try {
+    const res = await fetch('/api/listings/' + encodeURIComponent(match[1]) + '/similar?topK=3');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data?.ok || !Array.isArray(data.results) || !data.results.length) return;
+    container.textContent = '';
+    data.results.forEach((s) => {
+      const a = document.createElement('a');
+      a.href = encodeURIComponent(s.slug) + '.html';
+      a.className = 'block bg-white border hover:border-indigo-200 rounded-2xl p-4 text-sm transition';
+      const title = document.createElement('div');
+      title.className = 'font-semibold';
+      title.textContent = s.name || '';
+      const meta = document.createElement('div');
+      meta.className = 'text-emerald-700 text-xs';
+      meta.textContent = [s.area, s.denomination || s.category].filter(Boolean).join(' • ');
+      const desc = document.createElement('div');
+      desc.className = 'text-slate-500 text-xs mt-1 line-clamp-2';
+      desc.textContent = s.description || '';
+      a.append(title, meta, desc);
+      container.appendChild(a);
+    });
+  } catch { /* keep static fallback */ }
+}
+
 function initGlobal() {
   loadSavedChurches();
   initLoginDropdowns();
   initMobileMenu();
   initKeyboardShortcuts();
+  upgradeSimilarChurches();
   
   // Update any initial saved counts
   updateSavedCount();

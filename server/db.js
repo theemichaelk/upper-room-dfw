@@ -285,15 +285,175 @@ function initDb() {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS church_events (
+      id TEXT PRIMARY KEY,
+      client_id TEXT,
+      listing_id TEXT,
+      church_name TEXT NOT NULL,
+      title TEXT NOT NULL,
+      area TEXT,
+      event_date TEXT,
+      times TEXT,
+      category TEXT DEFAULT 'Community Event',
+      description TEXT,
+      location TEXT,
+      registration_url TEXT,
+      image TEXT,
+      featured INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'live',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS church_locations (
+      id TEXT PRIMARY KEY,
+      client_id TEXT NOT NULL,
+      listing_id TEXT,
+      name TEXT NOT NULL,
+      area TEXT NOT NULL,
+      address TEXT,
+      phone TEXT,
+      times TEXT,
+      is_primary INTEGER DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS automation_webhooks (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      url TEXT NOT NULL,
+      events_json TEXT DEFAULT '["*"]',
+      secret TEXT NOT NULL,
+      active INTEGER DEFAULT 1,
+      last_status INTEGER,
+      last_fired_at TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS automation_runs (
+      id TEXT PRIMARY KEY,
+      webhook_id TEXT,
+      event TEXT NOT NULL,
+      status_code INTEGER,
+      ok INTEGER DEFAULT 0,
+      duration_ms INTEGER DEFAULT 0,
+      payload_preview TEXT,
+      error TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS api_keys (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      prefix TEXT NOT NULL,
+      key_hash TEXT UNIQUE NOT NULL,
+      scopes TEXT DEFAULT 'read,cli,automation',
+      active INTEGER DEFAULT 1,
+      last_used_at TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_studio_creations (
+      id TEXT PRIMARY KEY,
+      owner_email TEXT NOT NULL,
+      client_id TEXT,
+      kind TEXT NOT NULL,
+      title TEXT NOT NULL,
+      provider TEXT,
+      model TEXT,
+      prompt TEXT,
+      result_json TEXT,
+      media_url TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS discovery_jobs (
+      id TEXT PRIMARY KEY,
+      query TEXT NOT NULL,
+      city TEXT,
+      mode TEXT DEFAULT 'native',
+      status TEXT DEFAULT 'queued',
+      extract_emails INTEGER DEFAULT 0,
+      depth INTEGER DEFAULT 1,
+      max_results INTEGER DEFAULT 20,
+      found_count INTEGER DEFAULT 0,
+      new_count INTEGER DEFAULT 0,
+      duplicate_count INTEGER DEFAULT 0,
+      error TEXT,
+      output_path TEXT,
+      created_by TEXT,
+      created_at TEXT NOT NULL,
+      completed_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS discovery_candidates (
+      id TEXT PRIMARY KEY,
+      job_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      slug TEXT NOT NULL,
+      area TEXT,
+      category TEXT DEFAULT 'Church',
+      denomination TEXT,
+      address TEXT,
+      phone TEXT,
+      email TEXT,
+      website TEXT,
+      times TEXT,
+      rating REAL,
+      review_count INTEGER DEFAULT 0,
+      lat REAL,
+      lng REAL,
+      image TEXT,
+      duplicate_of TEXT,
+      status TEXT DEFAULT 'staged',
+      raw_json TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ocr_scans (
+      id TEXT PRIMARY KEY,
+      owner_email TEXT NOT NULL,
+      client_id TEXT,
+      filename TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      mode TEXT NOT NULL DEFAULT 'event',
+      engine TEXT NOT NULL,
+      model TEXT,
+      raw_text TEXT,
+      markdown TEXT,
+      structured_json TEXT,
+      confidence REAL DEFAULT 0.9,
+      content_hash TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_automation_runs_at ON automation_runs(created_at);
+    CREATE INDEX IF NOT EXISTS idx_api_keys_hash ON api_keys(key_hash);
+    CREATE INDEX IF NOT EXISTS idx_ai_studio_owner ON ai_studio_creations(owner_email, created_at);
+    CREATE INDEX IF NOT EXISTS idx_discovery_candidates_job ON discovery_candidates(job_id, status);
+    CREATE INDEX IF NOT EXISTS idx_ocr_scans_owner ON ocr_scans(owner_email, created_at);
+
     CREATE INDEX IF NOT EXISTS idx_sites_client ON sites(client_id);
     CREATE INDEX IF NOT EXISTS idx_sites_domain ON sites(domain);
     CREATE INDEX IF NOT EXISTS idx_dns_site ON dns_records(site_id);
     CREATE INDEX IF NOT EXISTS idx_push_token ON push_devices(token);
+    CREATE INDEX IF NOT EXISTS idx_church_events_status ON church_events(status);
+    CREATE INDEX IF NOT EXISTS idx_church_events_client ON church_events(client_id);
+    CREATE INDEX IF NOT EXISTS idx_church_locations_client ON church_locations(client_id);
+    CREATE INDEX IF NOT EXISTS idx_church_locations_listing ON church_locations(listing_id);
 
     CREATE INDEX IF NOT EXISTS idx_listings_status ON listings(status);
     CREATE INDEX IF NOT EXISTS idx_leads_church ON leads(church_email);
     CREATE INDEX IF NOT EXISTS idx_clients_email ON clients(email);
   `);
+
+  // Safe migration for existing SQLite databases created before content_hash was added
+  try {
+    const cols = db.prepare('PRAGMA table_info(ocr_scans)').all().map((c) => c.name);
+    if (!cols.includes('content_hash')) {
+      db.exec('ALTER TABLE ocr_scans ADD COLUMN content_hash TEXT');
+    }
+    db.exec('CREATE INDEX IF NOT EXISTS idx_ocr_scans_hash ON ocr_scans(owner_email, content_hash)');
+  } catch { /* ignore */ }
 
   return db;
 }

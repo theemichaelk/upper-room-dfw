@@ -1,0 +1,9 @@
+{
+  "name": "urdfw-workflows",
+  "displayName": "Upper Room DFW Engineering Workflows",
+  "version": "1.0.0",
+  "description": "Self-contained local engineering workflow skills for Upper Room DFW (planning, debugging, TDD, verification, code review).",
+  "homepage": "https://upperroomdfw.com",
+  "owner": "Upper Room DFW",
+  "sourceMode": "self-contained-local"
+}

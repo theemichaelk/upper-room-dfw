@@ -8,6 +8,9 @@
   P.portalToast = function (msg) {
     const el = document.createElement('div');
     el.className = 'portal-toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.setAttribute('aria-atomic', 'true');
     el.textContent = msg;
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 3800);
@@ -33,8 +36,11 @@
     const showLoginError = (msg) => {
       if (!errEl) return;
       errEl.classList.remove('hidden');
-      errEl.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-1"></i> ' +
-        (msg || 'Invalid email or password.');
+      errEl.textContent = '';
+      const icon = document.createElement('i');
+      icon.className = 'fa-solid fa-circle-exclamation mr-1';
+      errEl.appendChild(icon);
+      errEl.appendChild(document.createTextNode(' ' + (msg || 'Invalid email or password.')));
     };
     const clearLoginError = () => errEl?.classList.add('hidden');
 
@@ -196,11 +202,17 @@
     const el = document.getElementById(containerId);
     if (!el) return;
     const st = P.api.getStatus();
-    el.innerHTML = `
-      <span class="portal-api-status ${st.connected ? '' : 'offline'}">
-        <i class="fa-solid fa-circle text-[8px]"></i>
-        API: ${st.mode}${st.endpoints.base ? ' → ' + st.endpoints.base : ' (localStorage)'}
-      </span>`;
+    el.textContent = '';
+    const badge = document.createElement('span');
+    badge.className = 'portal-api-status' + (st.connected ? '' : ' offline');
+    const dot = document.createElement('i');
+    dot.className = 'fa-solid fa-circle text-[8px]';
+    badge.appendChild(dot);
+    const suffix = st.mode === 'remote'
+      ? (st.endpoints.base ? ' → ' + st.endpoints.base : ' (live server)')
+      : ' (localStorage)';
+    badge.appendChild(document.createTextNode(' API: ' + st.mode + suffix));
+    el.appendChild(badge);
   };
 
   P.initMemberPortalLogin = function (opts) {
@@ -214,7 +226,7 @@
     forgotBtn?.addEventListener('click', async (e) => {
       e.preventDefault();
       const email = gate.querySelector('#client-email')?.value?.trim();
-      if (!email) { alert('Enter your email first.'); return; }
+      if (!email) { P.portalToast?.('Enter your email first.'); return; }
       const res = await P.api.auth.forgotPassword(email);
       P.portalToast(res.message || 'Check your inbox.');
     });
@@ -222,7 +234,9 @@
     gate.querySelector('#member-demo-fill')?.addEventListener('click', (e) => {
       e.preventDefault();
       const em = gate.querySelector('#client-email');
+      const pw = gate.querySelector('#client-pass');
       if (em) em.value = 'hello@thegrovearlington.org';
+      if (pw) pw.value = 'demo1234';
     });
 
     if (opts.onReady) opts.onReady();

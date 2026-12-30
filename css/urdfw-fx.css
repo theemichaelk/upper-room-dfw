@@ -1,0 +1,597 @@
+/* Upper Room DFW — Next-Gen Motion, Spatial FX, Halftone & Performance System */
+
+@property --urdfw-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* 1. ANIMATED RAINBOW / IRIDESCENT BUTTONS */
+.urdfw-rainbow-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 1rem;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--urdfw-angle),
+    #38bdf8,
+    #818cf8,
+    #f472b6,
+    #fbbf24,
+    #34d399,
+    #38bdf8
+  );
+  animation: urdfwRainbowSpin 4.5s linear infinite;
+  box-shadow: 0 10px 28px -10px rgba(56, 189, 248, 0.65);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  text-decoration: none;
+}
+
+.urdfw-rainbow-btn:hover {
+  transform: translateY(-2px) scale(1.015);
+  box-shadow: 0 14px 34px -8px rgba(56, 189, 248, 0.85), 0 0 22px -6px rgba(251, 191, 36, 0.5);
+}
+
+.urdfw-rainbow-btn-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.65rem 1.3rem;
+  border-radius: calc(1rem - 2px);
+  background: linear-gradient(135deg, #04152b 0%, #072952 100%);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.urdfw-rainbow-btn--light .urdfw-rainbow-btn-inner {
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+}
+
+@keyframes urdfwRainbowSpin {
+  to { --urdfw-angle: 360deg; }
+}
+
+/* 2. ANIMATED TILTED PERSPECTIVE GRID HERO BACKDROP */
+.urdfw-tilted-grid-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 520px;
+  z-index: 0;
+}
+
+.urdfw-tilted-grid-plane {
+  position: absolute;
+  left: -40%;
+  right: -40%;
+  top: 26%;
+  bottom: -45%;
+  transform: rotateX(68deg);
+  transform-origin: center top;
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.22) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, #000 18%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, #000 18%, transparent 80%);
+  animation: urdfwGridScroll 14s linear infinite;
+}
+
+@keyframes urdfwGridScroll {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 48px, 0 48px; }
+}
+
+/* 3. ANIMATED KINETIC MORPH BACKGROUND */
+.urdfw-kinetic-morph {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.urdfw-morph-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.urdfw-morph-blob {
+  position: absolute;
+  width: 34rem;
+  height: 34rem;
+  opacity: 0.22;
+  filter: blur(72px);
+  border-radius: 42% 58% 64% 36% / 44% 38% 62% 56%;
+  animation: urdfwMorphDrift 18s ease-in-out infinite alternate;
+  will-change: transform, border-radius;
+}
+
+.urdfw-morph-blob--sky {
+  top: -10rem;
+  left: -8rem;
+  background: radial-gradient(circle, #38bdf8, #0369a1);
+}
+
+.urdfw-morph-blob--gold {
+  bottom: -12rem;
+  right: -6rem;
+  background: radial-gradient(circle, #fbbf24, #0ea5e9);
+  animation-delay: -6s;
+  animation-duration: 22s;
+}
+
+.urdfw-morph-blob--violet {
+  top: 20%;
+  left: 45%;
+  width: 26rem;
+  height: 26rem;
+  opacity: 0.14;
+  background: radial-gradient(circle, #818cf8, #0284c7);
+  animation-delay: -11s;
+  animation-duration: 24s;
+}
+
+@keyframes urdfwMorphDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    border-radius: 42% 58% 64% 36% / 44% 38% 62% 56%;
+  }
+  50% {
+    transform: translate3d(42px, -28px, 0) scale(1.12) rotate(45deg);
+    border-radius: 62% 38% 46% 54% / 58% 64% 36% 42%;
+  }
+  100% {
+    transform: translate3d(-30px, 34px, 0) scale(0.95) rotate(90deg);
+    border-radius: 36% 64% 58% 42% / 38% 52% 48% 62%;
+  }
+}
+
+/* 4. HALFTONE WORDMARK HEADER & FOOTER */
+.urdfw-halftone-brand {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.urdfw-halftone-wordmark-text {
+  position: relative;
+  display: inline-block;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 0.95px, transparent 1.15px),
+    linear-gradient(135deg, #061830 0%, #0369a1 62%, #0ea5e9 100%);
+  background-size: 4px 4px, 100% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(14, 165, 233, 0.14));
+}
+
+.urdfw-halftone-wordmark-text--dark {
+  background-image:
+    radial-gradient(circle, rgba(14, 165, 233, 0.45) 0.95px, transparent 1.15px),
+    linear-gradient(135deg, #ffffff 15%, #bae6fd 70%, #fde68a 100%);
+}
+
+.urdfw-halftone-footer-banner {
+  position: relative;
+  overflow: hidden;
+  padding: 1.8rem 1rem 1.2rem;
+  min-height: clamp(110px, 16vw, 195px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid rgba(56, 189, 248, 0.22);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+  background:
+    radial-gradient(ellipse 68% 95% at 50% 50%, rgba(14, 165, 233, 0.16), transparent 72%),
+    linear-gradient(to bottom, #0a182e 0%, #040c18 100%);
+  text-align: center;
+  user-select: none;
+  cursor: pointer;
+}
+
+.urdfw-halftone-footer-banner canvas.urdfw-halftone-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.urdfw-halftone-footer-banner.is-canvas-ready .urdfw-halftone-footer-word {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.urdfw-halftone-footer-word {
+  position: relative;
+  z-index: 1;
+  display: block;
+  font-size: clamp(2.15rem, 8.4vw, 6.6rem);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  background-image:
+    radial-gradient(circle, rgba(186, 230, 253, 0.9) 1.5px, transparent 1.7px),
+    radial-gradient(circle, rgba(251, 191, 36, 0.45) 1.05px, transparent 1.25px);
+  background-size: 6px 6px, 12px 12px;
+  background-position: 0 0, 3px 3px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 26px rgba(56, 189, 248, 0.35));
+}
+
+.urdfw-footer-shell {
+  background: linear-gradient(to bottom, #0b1629 0%, #071020 100%);
+  color: #cbd5e1;
+  border-top: 1px solid rgba(56, 189, 248, 0.18);
+}
+
+.urdfw-footer-shell a {
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.urdfw-footer-city-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: rgba(14, 165, 233, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #bae6fd;
+}
+
+.urdfw-footer-city-chip:hover {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: #7dd3fc;
+  color: #ffffff;
+}
+
+.urdfw-back-to-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(14, 165, 233, 0.14);
+  color: #e0f2fe;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.urdfw-back-to-top:hover {
+  transform: translateY(-2px);
+  background: rgba(14, 165, 233, 0.32);
+  border-color: #7dd3fc;
+  color: #ffffff;
+}
+
+/* 5. 3D PERSPECTIVE TILT TESTIMONIAL CARDS */
+.urdfw-3d-tilt-grid {
+  perspective: 1100px;
+}
+
+.urdfw-3d-tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+  will-change: transform;
+  overflow: hidden;
+}
+
+.urdfw-3d-tilt-card:hover {
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 26px 48px -20px rgba(3, 105, 161, 0.32);
+}
+
+.urdfw-tilt-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  background: radial-gradient(circle 220px at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.18), transparent 70%);
+}
+
+.urdfw-3d-tilt-card:hover .urdfw-tilt-glare {
+  opacity: 1;
+}
+
+/* 6. PERSPECTIVE TUNNEL MID-SECTION */
+.urdfw-perspective-tunnel {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse 75% 65% at 50% 50%, #0b2d56 0%, #05162d 58%, #030b17 100%);
+  color: #ffffff;
+  isolation: isolate;
+}
+
+.urdfw-tunnel-stage {
+  position: absolute;
+  inset: 0;
+  perspective: 720px;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  background-image:
+    repeating-conic-gradient(from 0deg at 50% 50%, rgba(56, 189, 248, 0.06) 0deg 1deg, transparent 1deg 15deg);
+}
+
+.urdfw-tunnel-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68vw;
+  max-width: 980px;
+  height: 76%;
+  border-radius: 2rem;
+  border: 1.5px solid rgba(56, 189, 248, 0.34);
+  box-shadow: inset 0 0 32px rgba(56, 189, 248, 0.16), 0 0 24px rgba(14, 165, 233, 0.18);
+  transform: translate(-50%, -50%) scale(var(--ring-scale, 1));
+  opacity: var(--ring-op, 0.5);
+  will-change: transform, opacity;
+}
+
+/* 7. WARP CAROUSEL (Animated 3D Perspective Coverflow Showcase) */
+.urdfw-warp-viewport {
+  position: relative;
+  perspective: 1350px;
+  overflow: hidden;
+  padding: 1.25rem 0 0.75rem;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.urdfw-warp-track {
+  position: relative;
+  width: 100%;
+  height: 365px;
+  transform-style: preserve-3d;
+  cursor: grab;
+}
+
+.urdfw-warp-track:active {
+  cursor: grabbing;
+}
+
+.urdfw-warp-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(355px, 82vw);
+  height: 342px;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, opacity, filter;
+  transition:
+    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.55s ease,
+    box-shadow 0.4s ease,
+    border-color 0.35s ease,
+    filter 0.45s ease;
+  text-decoration: none;
+}
+
+.urdfw-warp-card.is-center {
+  border-color: #0ea5e9 !important;
+  box-shadow:
+    0 28px 56px -18px rgba(3, 105, 161, 0.36),
+    0 0 0 1px rgba(56, 189, 248, 0.35);
+}
+
+.urdfw-warp-card.is-side {
+  filter: saturate(0.88) brightness(0.97);
+}
+
+.urdfw-warp-card.is-side:hover {
+  filter: saturate(1) brightness(1);
+  border-color: #38bdf8 !important;
+}
+
+.urdfw-warp-card.is-far {
+  filter: blur(0.6px) saturate(0.75);
+}
+
+.urdfw-warp-progress {
+  max-width: 240px;
+  height: 3px;
+  margin: 0.9rem auto 0;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.16);
+  overflow: hidden;
+}
+
+.urdfw-warp-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0369a1, #38bdf8, #fbbf24);
+  transition: width 0.12s linear;
+}
+
+.urdfw-warp-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.urdfw-warp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.urdfw-warp-dot.active {
+  width: 26px;
+  background: #0369a1;
+}
+
+/* 8. ANIMATED LOGO CLOUD (Balanced 4x2 desktop, 2x4 mobile) */
+.urdfw-logo-cloud {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+@media (min-width: 768px) {
+  .urdfw-logo-cloud {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.urdfw-logo-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem 1rem;
+  border-radius: 1.25rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  animation: urdfwLogoFloat 6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.8s);
+}
+
+.urdfw-logo-pill:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: #38bdf8;
+  box-shadow: 0 14px 28px -12px rgba(3, 105, 161, 0.28);
+  color: #0369a1;
+}
+
+@keyframes urdfwLogoFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* 9. INFINITE MARQUEE SLIDER & SCROLL TEXT ANIMATION */
+.urdfw-marquee {
+  position: relative;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
+.urdfw-marquee-track {
+  display: flex;
+  gap: 0.85rem;
+  width: max-content;
+  animation: urdfwMarqueeLeft 34s linear infinite;
+}
+
+.urdfw-marquee-track--reverse {
+  animation-name: urdfwMarqueeRight;
+  animation-duration: 40s;
+}
+
+.urdfw-marquee:hover .urdfw-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes urdfwMarqueeLeft {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes urdfwMarqueeRight {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+.urdfw-scroll-text-band {
+  overflow: hidden;
+  user-select: none;
+}
+
+.urdfw-scroll-text-line {
+  white-space: nowrap;
+  font-size: clamp(1.4rem, 3.8vw, 2.8rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  will-change: transform;
+  transition: transform 0.08s linear;
+}
+
+/* 10. GLOBAL / METROPLEX NETWORK GLOBE STAGE */
+.urdfw-network-stage {
+  position: relative;
+  border-radius: 1.75rem;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #0c3566 0%, #05162d 62%, #020a16 100%);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  min-height: 300px;
+}
+
+.urdfw-network-stage canvas {
+  display: block;
+  width: 100%;
+  height: 320px;
+  cursor: grab;
+}
+
+.urdfw-network-stage canvas:active {
+  cursor: grabbing;
+}
+
+/* 11. LIVE LINK PREVIEW POPOVER */
+#urdfw-link-preview-card {
+  position: fixed;
+  z-index: 9999;
+  width: 300px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  background: rgba(6, 22, 44, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  backdrop-filter: blur(16px);
+  border-radius: 1.15rem;
+  overflow: hidden;
+  box-shadow: 0 24px 48px -12px rgba(2, 12, 27, 0.8);
+  color: #f8fafc;
+}
+
+#urdfw-link-preview-card.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urdfw-rainbow-btn,
+  .urdfw-tilted-grid-plane,
+  .urdfw-morph-blob,
+  .urdfw-logo-pill,
+  .urdfw-marquee-track {
+    animation: none !important;
+  }
+}

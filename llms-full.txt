@@ -1,0 +1,83 @@
+# Upper Room DFW — Full Machine-Readable LLM & Automation Reference
+
+Upper Room DFW (`https://upperroomdfw.com`) is a verified local church directory, community event calendar, grounded Ask US concierge, and partner church SaaS serving the Dallas–Fort Worth (DFW) metroplex across 20+ North Texas cities including Dallas, Fort Worth, Arlington, Plano, Frisco, Irving, Garland, Grand Prairie, McKinney, Richardson, Carrollton, Denton, Lewisville, Allen, Flower Mound, Mansfield, Euless, Bedford, Grapevine, and Cedar Hill.
+
+---
+
+## 1. Subscription Plans & Live Feature Matrix
+
+### Free for Families ($0 Forever)
+- Full access to verified DFW church directory & interactive map
+- Save favorites & receive DFW worship/event alerts
+- Contact churches directly via secure visitor forms
+- Event calendar & community feed
+- Ask US plain-English church matching concierge
+
+### Standard for Churches ($29/month — 30-Day Free Trial)
+- Full verified church profile + photo gallery
+- Appear in semantic & local DFW search results
+- Receive and manage visitor inquiries (Leads Inbox)
+- Basic analytics dashboard (profile views, inquiry metrics)
+- Event promotion on the public DFW community calendar
+
+### Premium for Churches ($79/month — 30-Day Free Trial)
+- Everything in Standard
+- Featured placement + homepage rotation showcase
+- Advanced analytics & visitor insights
+- Priority support (< 2 business hours SLA) + 1-on-1 training calls
+- Custom landing page + Local SEO boost + custom DNS support
+- Multi-location campus support
+
+---
+
+## 2. Official CLI (`urdfw`) & CLI Manifest API
+
+Upper Room DFW uses a zero-dependency Node CLI (`cli/urdfw.js`, registered as `urdfw` in `package.json`) with `--json` machine-readable output on every command, backed by live discovery at `GET /api/cli`.
+
+- **CLI Manifest Endpoint:** `GET /api/cli`
+- **Entrypoint:** `node cli/urdfw.js <command> [--json]` (or `npm run cli -- <command>`)
+- **Environment Variables:** `URDFW_URL` (default `http://127.0.0.1:8000`, production `https://upperroomdfw.com`), `URDFW_API_KEY` (`urdfw_...`), `URDFW_TOKEN` (Bearer JWT)
+- **Authentication:** Public commands need zero auth. Admin, AI Studio, Discovery, and Automation commands accept `urdfw login` or `URDFW_API_KEY=urdfw_...` (`X-API-Key` header).
+
+### Official CLI Commands (17 Total)
+1. `urdfw health [--json]` (public) — Service, database, and AI provider readiness.
+2. `urdfw stats [--json]` (public) — Live counts of verified DFW churches, cities, and events.
+3. `urdfw search "<query>" [--area Dallas] [--category Church] [--json]` (public) — Semantic & city-filtered DFW church search.
+4. `urdfw ask "<question>" [--area Arlington] [--json]` (public) — Grounded Ask US concierge backed by 89+ verified churches and 93+ DFW faith guides.
+5. `urdfw church <slug> [--json]` (public) — Retrieve a verified DFW church profile.
+6. `urdfw preview <url> [--json]` (public) — Resolve rich title/summary metadata for any local Upper Room DFW URL.
+7. `urdfw subscribe <email> [--name Name] [--json]` (public) — Subscribe an email address to DFW church & event alerts.
+8. `urdfw events [--area Plano] [--q Keyword] [--json]` (public) — List upcoming DFW worship nights, youth gatherings, and outreach.
+9. `urdfw events create "<title>" --church "<name>" [--area Dallas] [--date YYYY-MM-DD] [--json]` (admin/API key) — Publish a DFW event directly to the public calendar.
+10. `urdfw login --email <email> --password <password>` (auth) — Authenticate and save `.urdfw-session`.
+11. `urdfw admin stats|orders|leads|clients [--json]` (admin/API key) — Live revenue, orders, family leads, and partner churches.
+12. `urdfw admin approve <idOrSlug> [--json]` (admin/API key) — Approve and publish a pending church listing.
+13. `urdfw admin seo "<topic>" [--city "Dallas-Fort Worth"] [--json]` (admin/API key) — Run the Upper Room DFW SEO & Content Copilot.
+14. `urdfw keys list|create <name>|revoke <id> [--json]` (admin/API key) — Manage scoped `urdfw_...` automation API keys.
+15. `urdfw automation catalog|list|add <name> <url>|test <id>|fire <event>|runs [--json]` (admin/API key) — Manage and dispatch signed HMAC-SHA256 outbound webhooks.
+16. `urdfw studio status|infographic|audio|visual|generate [--json]` (admin/API key) — Generate Notebook Infographics, 2-Host Audio Overviews + WAV, Flyers/Visuals, and Content Packs.
+17. `urdfw discover status|jobs|start "<query>"|approve <candidateId> [--json]` (admin/API key) — Run DFW Church Discovery crawls and publish staged church candidates.
+
+Additional local operations: `urdfw manifest [--json]`, `urdfw sync`, `urdfw verify`.
+
+---
+
+## 3. OpenAPI 3.1 & Outbound Webhook Automation (n8n, Make, Zapier, Custom)
+
+- **OpenAPI 3.1 Spec:** `GET /api/openapi.json` (static mirror: `/.well-known/openapi.json`)
+- **AI Plugin Manifest:** `GET /.well-known/ai-plugin.json`
+- **Scoped API Keys:** Generated in Admin → API & Webhooks (`POST /api/automation/keys`) or `urdfw keys create`, prefixed `urdfw_`, stored as SHA-256 hashes, sent via `X-API-Key: urdfw_...`.
+- **Signed Outbound Webhooks:** Every delivery includes:
+  - `X-URDFW-Event`: Event name
+  - `X-URDFW-Delivery`: Unique delivery UUID
+  - `X-URDFW-Signature`: `sha256=<hmac_sha256_hex_of_raw_json_body>`
+
+### Supported Webhook Events
+- `church.registered` — New church registers for a 30-day free trial
+- `church.approved` — Admin approves and publishes a church listing
+- `lead.created` — Family sends a direct inquiry to a church
+- `event.created` — Church or admin publishes a DFW event
+- `subscriber.joined` — Visitor subscribes to DFW church & event alerts
+- `order.completed` — Standard ($29/mo) or Premium ($79/mo) subscription payment completes
+- `social.publish` — Admin or church syndicates a post across connected social channels
+- `automation.test` — Manual or CLI test delivery

@@ -8,6 +8,7 @@ const path = require('path');
 let GetObjectCommand;
 let PutObjectCommand;
 let HeadObjectCommand;
+let CreateBucketCommand;
 const { createS3Client, isLocalS3 } = require('./services/s3-client');
 
 function s3Ready() {
@@ -16,7 +17,7 @@ function s3Ready() {
 
 function getClient() {
   if (!GetObjectCommand) {
-    ({ GetObjectCommand, PutObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3'));
+    ({ GetObjectCommand, PutObjectCommand, HeadObjectCommand, CreateBucketCommand } = require('@aws-sdk/client-s3'));
   }
   return createS3Client();
 }
@@ -55,22 +56,60 @@ async function restoreDbIfNeeded(dbPath) {
   }
 }
 
-async function backupNow(dbPath) {
+let localS3UnavailableUntil = 0;
+let localS3Warned = false;
+let activeDbRef = null;
+
+async function backupNow(dbPath, opts = {}) {
   const { bucket, key } = bucketConfig();
   if (!bucket || !fs.existsSync(dbPath)) return { ok: false };
 
+  if (isLocalS3() && !opts.force && Date.now() < localS3UnavailableUntil) {
+    return { ok: false, skipped: true, reason: 'local-s3-offline' };
+  }
+
   try {
+    if (activeDbRef && typeof activeDbRef.pragma === 'function') {
+      try { activeDbRef.pragma('wal_checkpoint(PASSIVE)'); } catch { /* ignore */ }
+    }
     const client = getClient();
     const body = fs.readFileSync(dbPath);
-    await client.send(new PutObjectCommand({
-      Bucket: bucket,
-      Key: key,
-      Body: body,
-      ContentType: 'application/x-sqlite3',
-    }));
+    try {
+      await client.send(new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: body,
+        ContentType: 'application/x-sqlite3',
+      }));
+    } catch (putErr) {
+      const noBucket = putErr?.name === 'NoSuchBucket' || /bucket does not exist/i.test(putErr?.message || '');
+      if (isLocalS3() && noBucket && CreateBucketCommand) {
+        await client.send(new CreateBucketCommand({ Bucket: bucket })).catch(() => {});
+        await client.send(new PutObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          Body: body,
+          ContentType: 'application/x-sqlite3',
+        }));
+      } else {
+        throw putErr;
+      }
+    }
+    localS3UnavailableUntil = 0;
+    localS3Warned = false;
     console.log('[db-persist] Backed up to s3://' + bucket + '/' + key + (isLocalS3() ? ' (Floci/local)' : ''));
     return { ok: true, bytes: body.length, local: isLocalS3() };
   } catch (err) {
+    const isConnRefused = /ECONNREFUSED|ENOTFOUND/i.test(err.message || '') || err.code === 'ECONNREFUSED';
+    if (isLocalS3() && isConnRefused) {
+      // Back off for 5 minutes when local Floci isn't running so logs stay clean
+      localS3UnavailableUntil = Date.now() + 5 * 60 * 1000;
+      if (!localS3Warned) {
+        localS3Warned = true;
+        console.warn('[db-persist] Local S3 (Floci) not running — skipping auto-backup (run `npm run floci:up` to enable).');
+      }
+      return { ok: false, error: err.message, localOffline: true };
+    }
     console.warn('[db-persist] Backup failed:', err.message);
     return { ok: false, error: err.message };
   }
@@ -86,18 +125,25 @@ function scheduleBackup(dbPath) {
 
   if (backupTimer) clearInterval(backupTimer);
   backupTimer = setInterval(run, interval);
+  if (typeof backupTimer.unref === 'function') backupTimer.unref();
 
+  let shuttingDown = false;
   const shutdown = async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     if (backupTimer) clearInterval(backupTimer);
-    await backupNow(dbPath);
+    await backupNow(dbPath).catch(() => {});
+    process.exit(0);
   };
-  process.on('SIGTERM', shutdown);
-  process.on('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 
-  setTimeout(run, 5000);
+  const bootRun = setTimeout(run, 5000);
+  if (typeof bootRun.unref === 'function') bootRun.unref();
 }
 
 function wrapDbForAutoBackup(db, dbPath) {
+  activeDbRef = db;
   if (!s3Ready()) return db;
   let pending = null;
   const queue = () => {
@@ -106,6 +152,7 @@ function wrapDbForAutoBackup(db, dbPath) {
       pending = null;
       await backupNow(dbPath);
     }, 3000);
+    if (typeof pending.unref === 'function') pending.unref();
   };
   const origPrepare = db.prepare.bind(db);
   db.prepare = function (sql) {

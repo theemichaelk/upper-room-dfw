@@ -17,64 +17,6 @@
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5150713093785557" crossorigin="anonymous"></script>
 <!-- /urdfw-telemetry:v1 -->
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <meta name="theme-color" content="#0369a1">
   <meta name="format-detection" content="telephone=no">
 
@@ -88,22 +30,22 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/platform.css">
   <link rel="stylesheet" href="css/portal.css">
+  <link rel="stylesheet" href="css/admin-shell.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/widgets.css">
-  <link rel="stylesheet" href="css/404.css">
+  <link rel="stylesheet" href="css/urdfw-fx.css">
 </head>
 <body class="tail-container bg-slate-50">
 <!-- urdfw-body:v1 -->
 <!-- /urdfw-body:v1 -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5LDRMLLJ" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-
-
+  <a href="#main-content" class="urdfw-skip-link">Skip to main content</a>
   <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
     <div class="max-w-screen-2xl mx-auto px-6">
       <div class="flex items-center justify-between h-16">
         <a href="index.html" class="flex items-center gap-x-2.5">
-          <img src="images/logo-upper-room-dfw.png" alt="Upper Room DFW — King Jesus" class="urdfw-brand-logo h-11 w-11 object-contain shrink-0" width="44" height="44" loading="eager">
-          <span class="font-semibold text-xl">Upper Room DFW</span>
+          <img src="images/logo-upper-room-dfw.png" alt="Upper Room DFW — King Jesus" class="urdfw-brand-logo h-11 w-11 object-contain shrink-0" width="44" height="44" loading="eager" decoding="async">
+          <span class="urdfw-halftone-wordmark-text font-semibold text-xl">Upper Room DFW</span>
           <span class="portal-badge portal-badge-admin">Admin</span>
         </a>
         <div class="hidden md:flex gap-6 text-sm font-medium items-center">
@@ -112,7 +54,7 @@
           <a href="member-dashboard.html">Member Portal</a>
           <a href="feature-checklist.html" class="text-xs px-3 py-1 border rounded-2xl">Features</a>
         </div>
-        <button type="button" id="mobile-hamburger" class="md:hidden w-10 h-10" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><i class="fa-solid fa-bars"></i></button>
+        <button type="button" id="mobile-hamburger" class="md:hidden w-10 h-10" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
       </div>
     </div>
     <div id="mobile-menu" class="hidden md:hidden border-t px-6 py-4 bg-white text-sm flex flex-col gap-y-2">
@@ -126,15 +68,17 @@
   <!-- Admin Login -->
   <div id="login-screen" class="portal-login">
     <div class="portal-login-split">
-      <div class="portal-login-brand portal-login-brand-admin">
+      <div class="portal-login-brand portal-login-brand-admin urdfw-kinetic-morph relative">
+        <div class="urdfw-tilted-grid-layer" aria-hidden="true"><div class="urdfw-tilted-grid-plane"></div></div>
+        <div class="urdfw-morph-layer" aria-hidden="true"><div class="urdfw-morph-blob urdfw-morph-blob--sky"></div><div class="urdfw-morph-blob urdfw-morph-blob--gold"></div></div>
         <figure class="portal-brand-photo">
-          <img src="images/1.jpg" alt="Historic DFW cathedral at golden hour with the Dallas skyline" width="640" height="360" loading="eager" class="portal-brand-photo-img">
+          <img src="images/1.jpg" alt="Historic DFW cathedral at golden hour with the Dallas skyline" width="640" height="360" loading="eager" class="portal-brand-photo-img" decoding="async">
           <figcaption class="portal-brand-photo-caption">
-            <i class="fa-solid fa-church mr-1.5"></i> Verified churches across Dallas–Fort Worth
+            <i class="fa-solid fa-church mr-1.5" aria-hidden="true"></i> Verified churches across Dallas–Fort Worth
           </figcaption>
         </figure>
         <div class="portal-brand-content">
-          <span class="portal-badge portal-badge-admin mb-4 w-fit"><i class="fa-solid fa-shield-halved"></i> Secure Admin</span>
+          <span class="portal-badge portal-badge-admin mb-4 w-fit"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Secure Admin</span>
           <h2 class="text-4xl font-bold leading-tight max-w-md">Manage your DFW church directory platform</h2>
           <p class="mt-4 text-sky-100 max-w-md text-sm leading-relaxed">Listings, billing, claims, email campaigns, SEO, integrations, analytics — all connected through the platform API layer.</p>
           <div class="mt-8 flex flex-wrap gap-3 text-xs">
@@ -142,6 +86,7 @@
             <span class="px-3 py-1.5 bg-white/15 rounded-full">Stripe · PayPal · 2Checkout</span>
             <span class="px-3 py-1.5 bg-white/15 rounded-full">Mailchimp · Vbout · Acumbamail</span>
           </div>
+          <div class="mt-5 urdfw-network-stage" style="min-height:175px"><canvas data-urdfw-network-globe style="height:175px" aria-label="Live DFW platform network telemetry globe"></canvas></div>
         </div>
       </div>
       <div class="portal-login-form-panel">
@@ -151,11 +96,11 @@
               <span class="portal-badge portal-badge-admin mb-2">Administrator</span>
               <h1>Sign in</h1>
             </div>
-            <div class="w-12 h-12 bg-slate-900 rounded-xl flex items-center justify-center text-white text-xl"><i class="fa-solid fa-lock"></i></div>
+            <div class="w-12 h-12 bg-slate-900 rounded-xl flex items-center justify-center text-white text-xl"><i class="fa-solid fa-lock" aria-hidden="true"></i></div>
           </div>
           <p class="text-sm text-slate-500 mb-6">Sign in with your admin email and password from server <code class="text-xs bg-slate-100 px-1 rounded">ADMIN_EMAILS</code> / <code class="text-xs bg-slate-100 px-1 rounded">ADMIN_PASSWORD</code>.</p>
           <div id="admin-login-error" class="hidden mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
-            <i class="fa-solid fa-circle-exclamation mr-1"></i> Invalid email or password.
+            <i class="fa-solid fa-circle-exclamation mr-1" aria-hidden="true"></i> Invalid email or password.
           </div>
           <form id="admin-login-form" class="space-y-4" autocomplete="on">
             <div>
@@ -167,16 +112,14 @@
               <div class="relative">
                 <input id="admin-pass" type="password" placeholder="Enter admin password" class="portal-field pr-11" autocomplete="current-password" required>
                 <button type="button" id="admin-toggle-pass" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" aria-label="Toggle password visibility">
-                  <i class="fa-solid fa-eye text-sm"></i>
+                  <i class="fa-solid fa-eye text-sm" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
             <label class="flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
               <input type="checkbox" id="admin-remember" class="rounded" checked> Keep me signed in on this device
             </label>
-            <button type="submit" class="portal-btn portal-btn-primary">
-              <i class="fa-solid fa-shield-halved"></i> Enter Admin Dashboard
-            </button>
+            <button type="submit" class="urdfw-rainbow-btn w-full"><span class="urdfw-rainbow-btn-inner w-full"><i class="fa-solid fa-shield-halved text-sky-300" aria-hidden="true"></i> Enter Admin Dashboard</span></button>
           </form>
           <div class="mt-4 flex flex-wrap gap-3 text-xs">
             <a href="#" id="admin-forgot-pass" class="text-sky-700 font-medium">Forgot password?</a>
@@ -187,58 +130,196 @@
     </div>
   </div>
 
-  <!-- Admin App -->
-  <div id="admin-app" class="portal-app hidden max-w-screen-2xl mx-auto">
-    <aside class="portal-sidebar" id="admin-sidebar">
-      <div class="portal-sidebar-brand">
-        <i class="fa-solid fa-church mr-2"></i> Upper Room Admin
+  <!-- Admin App (Upper Room DFW App Dashboard Shell) -->
+  <div id="admin-app" class="urdfw-admin-shell hidden">
+    <aside class="shell-sidebar" id="admin-sidebar" aria-label="Primary admin navigation">
+      <div class="shell-sidebar-head relative">
+        <button type="button" id="shell-workspace-btn" class="shell-workspace-btn" aria-haspopup="menu" aria-expanded="false" title="Switch workspace or quick links">
+          <span class="shell-workspace-mark" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none">
+              <path d="M4 15.5V4.5M16 15.5V4.5M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="10" cy="10" r="2.1" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="min-w-0 flex-1 shell-hide-collapsed">
+            <span class="block truncate text-[13.5px] font-semibold leading-tight">Upper Room DFW</span>
+            <span class="block truncate text-[11px] leading-tight" style="color:var(--shell-text-muted)">Enterprise Directory</span>
+          </span>
+          <i class="fa-solid fa-up-down text-[10px] shrink-0 shell-hide-collapsed" style="color:var(--shell-text-soft)" aria-hidden="true"></i>
+        </button>
+        <div id="shell-workspace-popover" class="shell-workspace-popover hidden" role="menu">
+          <div class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider opacity-60">Switch Workspace</div>
+          <a href="index.html" class="shell-cmd-item" role="menuitem"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Live Homepage</span></a>
+          <a href="directory.html" class="shell-cmd-item" role="menuitem"><i class="fa-solid fa-compass" aria-hidden="true"></i><span>Public Directory</span></a>
+          <a href="member-dashboard.html" class="shell-cmd-item" role="menuitem"><i class="fa-solid fa-church" aria-hidden="true"></i><span>Church Member Portal</span></a>
+          <a href="feature-checklist.html" class="shell-cmd-item" role="menuitem"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>Feature Checklist</span></a>
+          <button type="button" data-admin-tab="overview" class="shell-cmd-item" role="menuitem"><i class="fa-solid fa-gauge" aria-hidden="true"></i><span>Admin Overview</span></button>
+        </div>
       </div>
-      <nav id="admin-sidebar-nav" class="flex flex-col gap-0.5 flex-1">
-        <button type="button" class="portal-nav-item active" data-admin-tab="overview"><i class="fa-solid fa-gauge w-4"></i> Overview</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="listings"><i class="fa-solid fa-list w-4"></i> Listings</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="users"><i class="fa-solid fa-users w-4"></i> Users</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="claims"><i class="fa-solid fa-hand-holding w-4"></i> Claims</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="billing"><i class="fa-solid fa-credit-card w-4"></i> Billing</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="email"><i class="fa-solid fa-envelope w-4"></i> Email</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="seo"><i class="fa-solid fa-magnifying-glass w-4"></i> SEO</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="integrations"><i class="fa-solid fa-plug w-4"></i> Integrations</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="reviews"><i class="fa-solid fa-star w-4"></i> Reviews</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="support"><i class="fa-solid fa-life-ring w-4"></i> Support</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="analytics"><i class="fa-solid fa-chart-line w-4"></i> Analytics</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="api"><i class="fa-solid fa-server w-4"></i> API &amp; Webhooks</button>
-        <button type="button" class="portal-nav-item" data-admin-tab="dns"><i class="fa-solid fa-globe w-4"></i> DNS</button>
-      </nav>
-      <div class="mt-auto pt-4 border-t border-slate-700 text-xs space-y-2">
-        <a href="member-dashboard.html" class="portal-nav-item"><i class="fa-solid fa-user w-4"></i> View as Member</a>
-        <button type="button" onclick="adminLogout()" class="portal-nav-item text-red-300"><i class="fa-solid fa-right-from-bracket w-4"></i> Sign out</button>
+
+      <div class="shell-sidebar-filter-wrap shell-hide-collapsed">
+        <label class="relative flex items-center">
+          <span class="sr-only">Filter sidebar menu</span>
+          <i class="fa-solid fa-filter absolute left-2.5 text-[10px] pointer-events-none" style="color:var(--shell-text-soft)" aria-hidden="true"></i>
+          <input id="shell-sidebar-filter" type="search" placeholder="Filter menu…" class="shell-sidebar-filter" autocomplete="off">
+        </label>
       </div>
-    </aside>
-    <main class="portal-main">
-      <div class="portal-topbar">
-        <div class="flex items-start gap-3">
-          <button type="button" id="admin-nav-toggle" class="lg:hidden shrink-0 w-10 h-10 border rounded-xl flex items-center justify-center bg-white" aria-label="Open admin menu">
-            <i class="fa-solid fa-bars"></i>
-          </button>
-          <div>
-            <h1 class="text-xl font-bold text-slate-900">Admin Control Panel</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Full platform management — listings, users, billing, email, SEO, integrations</p>
+
+      <nav id="admin-sidebar-nav" class="shell-nav-scroll" aria-label="Admin sections">
+        <div id="shell-recent-group" class="shell-nav-group hidden shell-hide-collapsed">
+          <div class="shell-nav-group-title">Recent</div>
+          <div id="shell-recent-tabs" class="space-y-0.5"></div>
+        </div>
+        <div class="shell-nav-group">
+          <div class="shell-nav-group-title shell-hide-collapsed">Platform</div>
+          <div class="space-y-0.5">
+            <button type="button" class="portal-nav-item shell-nav-item active" data-admin-tab="overview" title="Overview"><i class="fa-solid fa-gauge" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Overview</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="analytics" title="Analytics"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Analytics</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="billing" title="Billing & Orders"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Billing &amp; Orders</span><span id="shell-badge-billing" class="shell-nav-badge shell-hide-collapsed hidden">0</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="listings" title="Listings"><i class="fa-solid fa-church" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Listings</span><span id="shell-badge-listings" class="shell-nav-badge shell-hide-collapsed">89</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="discovery" title="Church Discovery"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Discovery</span><span class="shell-nav-badge is-accent shell-hide-collapsed">NEW</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="users" title="Users & Churches"><i class="fa-solid fa-users" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Users &amp; Churches</span><span id="shell-badge-users" class="shell-nav-badge is-warn shell-hide-collapsed hidden">0</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="claims" title="Claims"><i class="fa-solid fa-hand-holding" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Claims</span><span id="shell-badge-claims" class="shell-nav-badge is-accent shell-hide-collapsed hidden">0</span></button>
           </div>
         </div>
-        <div class="flex items-center gap-3">
-          <div id="admin-api-status"></div>
-          <button type="button" onclick="exportAdminData()" class="text-xs px-3 py-1.5 border rounded-lg hover:bg-slate-50"><i class="fa-solid fa-download mr-1"></i> Export</button>
-          <button type="button" onclick="adminLogout()" class="text-xs px-3 py-1.5 border rounded-lg hover:bg-slate-50">Logout</button>
+
+        <div class="shell-nav-group">
+          <div class="shell-nav-divider" aria-hidden="true"></div>
+          <div class="shell-nav-group-title shell-hide-collapsed">Workspace</div>
+          <div class="space-y-0.5">
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="ai-studio" title="AI Studio & Keys"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">AI Studio &amp; Keys</span><span class="shell-nav-badge is-accent shell-hide-collapsed">NEW</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="seo" title="SEO & Blog Studio"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">SEO &amp; Blog</span><span class="shell-nav-badge is-accent shell-hide-collapsed">AI</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="email" title="Email Campaigns"><i class="fa-solid fa-envelope" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Email</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="integrations" title="Integrations"><i class="fa-solid fa-cubes" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Integrations</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="reviews" title="Reviews"><i class="fa-solid fa-star" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Reviews</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="support" title="Support"><i class="fa-solid fa-life-ring" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">Support</span><span id="shell-badge-support" class="shell-nav-badge is-warn shell-hide-collapsed hidden">0</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="api" title="API & Webhooks"><i class="fa-solid fa-server" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">API &amp; Webhooks</span></button>
+            <button type="button" class="portal-nav-item shell-nav-item" data-admin-tab="dns" title="DNS & Domains"><i class="fa-solid fa-globe" aria-hidden="true"></i><span class="shell-hide-collapsed truncate">DNS</span></button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="shell-sidebar-foot">
+        <div class="shell-quota-card shell-hide-collapsed">
+          <div class="flex items-baseline justify-between text-[12px]">
+            <span class="font-medium">DFW Directory</span>
+            <span id="shell-quota-text" class="font-mono text-[11px]" style="color:var(--shell-text-muted)">89 / 120</span>
+          </div>
+          <div class="shell-meter-track" role="meter" aria-label="DFW directory growth target" aria-valuemin="0" aria-valuemax="120" aria-valuenow="89">
+            <div id="shell-quota-fill" class="shell-meter-fill" style="width:74%"></div>
+          </div>
+          <p id="shell-quota-sub" class="mt-1.5 text-[11px] leading-snug" style="color:var(--shell-text-muted)">Verified North Texas listings</p>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <a href="member-dashboard.html" class="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left hover:bg-sky-500/10" title="Switch to Member Portal">
+            <span id="shell-admin-avatar" class="shell-avatar">UR</span>
+            <span class="min-w-0 flex-1 shell-hide-collapsed">
+              <span id="shell-admin-name" class="block truncate text-[12px] font-semibold leading-tight">Admin</span>
+              <span id="shell-admin-email" class="block truncate text-[10.5px] leading-tight" style="color:var(--shell-text-muted)">michaelk@tsbrenterprises.com</span>
+            </span>
+          </a>
+          <button type="button" id="shell-collapse-btn" class="shell-icon-btn hidden lg:inline-grid" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+            <i class="fa-solid fa-angles-left text-xs" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
-      <div id="admin-quick-stats" class="portal-stat-grid"></div>
-      <div id="admin-platform-root" class="admin-platform-root" style="min-height:16rem"></div>
-    </main>
+    </aside>
+
+    <div id="shell-drawer-backdrop" class="shell-drawer-backdrop" aria-hidden="true"></div>
+
+    <div class="shell-main-col">
+      <header class="shell-topbar">
+        <button type="button" id="admin-nav-toggle" class="lg:hidden shell-icon-btn" style="border-color:var(--shell-border)" aria-label="Open admin menu">
+          <i class="fa-solid fa-bars text-sm" aria-hidden="true"></i>
+        </button>
+
+        <nav aria-label="Breadcrumb" class="min-w-0">
+          <ol class="flex items-center gap-1.5 text-[13px] min-w-0">
+            <li class="hidden sm:block truncate" style="color:var(--shell-text-muted)">Upper Room DFW</li>
+            <li class="hidden sm:block" style="color:var(--shell-text-faint)" aria-hidden="true">/</li>
+            <li id="shell-breadcrumb-current" aria-current="page" class="truncate font-semibold">Overview</li>
+          </ol>
+        </nav>
+
+        <div class="ml-auto flex items-center gap-2">
+          <div class="relative">
+            <label class="shell-search-wrap">
+              <span class="sr-only">Jump to section or search orders and churches</span>
+              <i class="fa-solid fa-magnifying-glass absolute left-2.5 text-[12px] pointer-events-none" style="color:var(--shell-text-soft)" aria-hidden="true"></i>
+              <input id="shell-global-search" type="search" placeholder="Jump or search… (Ctrl+K)" class="shell-search-input" autocomplete="off">
+              <kbd class="shell-kbd">/</kbd>
+            </label>
+            <div id="shell-cmd-popover" class="shell-cmd-popover hidden" role="listbox" aria-label="Quick navigation results"></div>
+          </div>
+
+          <div class="relative">
+            <button type="button" id="shell-notif-btn" class="shell-icon-btn relative" aria-label="Admin notifications" title="Notifications">
+              <i class="fa-regular fa-bell text-sm" aria-hidden="true"></i>
+              <span id="shell-notif-dot" class="hidden absolute right-2 top-2 size-1.5 rounded-full bg-sky-500"></span>
+            </button>
+            <div id="shell-notif-popover" class="shell-notif-popover hidden">
+              <div class="flex items-center justify-between pb-2 mb-1.5 text-xs font-semibold" style="border-bottom:1px solid var(--shell-border)">
+                <span>Platform Alerts</span>
+                <span class="text-[10px] font-mono opacity-60">LIVE</span>
+              </div>
+              <div id="shell-notif-list" class="space-y-1 max-h-60 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <button type="button" id="shell-refresh-btn" class="shell-icon-btn" aria-label="Refresh active tab and live stats" title="Refresh (r)">
+            <i class="fa-solid fa-arrows-rotate text-xs" aria-hidden="true"></i>
+          </button>
+
+          <button type="button" id="shell-shortcuts-btn" class="shell-icon-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+            <i class="fa-regular fa-keyboard text-xs" aria-hidden="true"></i>
+          </button>
+
+          <button type="button" id="shell-theme-toggle" class="shell-icon-btn" aria-label="Toggle light or dark admin theme" title="Toggle theme (t)">
+            <i class="fa-solid fa-moon text-xs" aria-hidden="true"></i>
+          </button>
+
+          <div id="admin-api-status" class="hidden xl:block"></div>
+
+          <button type="button" onclick="exportAdminData()" class="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-[9px] text-xs font-semibold border transition-colors" style="background:var(--shell-surface);border-color:var(--shell-border);color:var(--shell-text)">
+            <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i><span>Export</span>
+          </button>
+          <button type="button" onclick="adminLogout()" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-[9px] text-xs font-semibold border transition-colors" style="background:var(--shell-surface);border-color:var(--shell-border);color:var(--shell-text)">
+            <i class="fa-solid fa-right-from-bracket text-[11px]" aria-hidden="true"></i><span class="hidden sm:inline">Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="shell-body-scroll">
+        <div id="admin-quick-stats" class="portal-stat-grid hidden mb-4"></div>
+        <div id="admin-platform-root" class="admin-platform-root" style="min-height:20rem"></div>
+      </main>
+    </div>
+    <div id="shell-shortcuts-modal" class="shell-shortcuts-modal hidden" role="dialog" aria-modal="true" aria-labelledby="shell-shortcuts-title">
+      <div class="shell-shortcuts-card">
+        <div class="flex items-center justify-between pb-3 mb-3" style="border-bottom:1px solid var(--shell-border)">
+          <h3 id="shell-shortcuts-title" class="text-sm font-bold"><i class="fa-regular fa-keyboard text-sky-500 mr-1.5" aria-hidden="true"></i>Admin Keyboard Shortcuts</h3>
+          <button type="button" id="shell-shortcuts-close" class="shell-icon-btn !w-7 !h-7" aria-label="Close shortcuts"><i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i></button>
+        </div>
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between py-1"><span>Open Command Palette / Jump</span><kbd class="shell-kbd-inline">Ctrl+K</kbd> or <kbd class="shell-kbd-inline">/</kbd></div>
+          <div class="flex justify-between py-1"><span>Toggle Sidebar Collapse</span><kbd class="shell-kbd-inline">[</kbd></div>
+          <div class="flex justify-between py-1"><span>Toggle Dark / Light Theme</span><kbd class="shell-kbd-inline">t</kbd></div>
+          <div class="flex justify-between py-1"><span>Refresh Live Data &amp; Active Tab</span><kbd class="shell-kbd-inline">r</kbd></div>
+          <div class="flex justify-between py-1"><span>Navigate Sidebar Tabs</span><kbd class="shell-kbd-inline">↑</kbd> / <kbd class="shell-kbd-inline">↓</kbd></div>
+          <div class="flex justify-between py-1"><span>Close Popovers &amp; Modals</span><kbd class="shell-kbd-inline">Esc</kbd></div>
+          <div class="flex justify-between py-1"><span>Show / Hide Shortcuts</span><kbd class="shell-kbd-inline">?</kbd></div>
+        </div>
+      </div>
+    </div>
+    <span id="shell-live-announcer" class="sr-only" aria-live="polite"></span>
   </div>
 
   <footer class="bg-slate-900 text-slate-400 text-sm mt-8">
     <div class="max-w-screen-2xl mx-auto px-6 py-5 text-xs flex flex-wrap gap-x-4">© Upper Room DFW • <a href="index.html">Home</a> • <a href="directory.html">Directory</a> • <a href="member-dashboard.html">Member Portal</a> • <a href="sitemap.html" class="hover:text-white">Sitemap</a> • <a href="privacy-policy.html">Privacy</a></div>
-  
-    <div class="text-center text-xs py-3 text-slate-500 border-t border-white/10 urdfw-powered-by">Powered By <a href="https://tsbrenterprises.com" class="hover:text-white underline" target="_blank" rel="noopener noreferrer">The Stone Builders Rejected</a> Michael K</div>
+    <div class="urdfw-halftone-footer-banner"><span class="urdfw-halftone-footer-word">UPPER ROOM DFW</span></div>
+
+<div class="text-center text-xs py-3 text-slate-500 border-t border-white/10 urdfw-powered-by">Powered By <a href="https://tsbrenterprises.com" class="hover:text-white underline" target="_blank" rel="noopener noreferrer">The Stone Builders Rejected</a> Michael K</div>
   </footer>
 
   <script src="js/main.js"></script>
@@ -262,7 +343,8 @@
         return;
       }
       try {
-        const data = P.api.exportAll();
+        const localData = P.api.exportAll();
+        const data = { ...localData, liveSnapshot: P._lastLiveSnapshot || null };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -286,7 +368,7 @@
           const err = document.getElementById('admin-login-error');
           if (err) {
             err.classList.remove('hidden');
-            err.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-1"></i> Platform scripts failed to load. Refresh the page.';
+            err.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-1" aria-hidden="true"></i> Platform scripts failed to load. Refresh the page.';
           }
           return;
         }
@@ -305,5 +387,6 @@
   </script>
   <!-- Full loader no-ops on admin when admin-loader is present (inject-platform compatibility) -->
   <script src="js/platform/loader.js" defer></script>
+  <script src="js/urdfw-fx.js" defer></script>
 </body>
 </html>

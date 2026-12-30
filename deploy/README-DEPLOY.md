@@ -4,10 +4,12 @@
 
 | Layer | Status | URL / ID |
 |-------|--------|----------|
-| Domain + SSL | Live | https://upperroomdfw.com |
-| CloudFront CDN | Live | `EI9QWFII46LGX` → static + `/api/*` proxy |
-| S3 static site | Live | `s3://upperroomdfw.com` |
-| Amplify API | Live | `dbtc2f3y8pyam` / `main.dbtc2f3y8pyam.amplifyapp.com` |
+| Domain + SSL | Live | https://upperroomdfw.com + https://www.upperroomdfw.com (ACM `us-east-1` `a72bbf4a-864e-40a8-b793-d460c7c8b77f`) |
+| Route 53 DNS | Live | Hosted Zone `Z01539842AYU5IK661OR1` (Namecheap NS delegated to AWS) |
+| CloudFront CDN | Live | `E2L265MIECK0RZ` (`d2rr9mzmpcgrha.cloudfront.net`) → S3 OAC static + `/api/*` & `/go/*` proxy |
+| S3 static site | Live | `s3://upperroomdfw-web-072320589330` (`us-east-1`, private OAC) |
+| S3 DB backup | Live | `s3://upperroomdfw-data-072320589330/data/urdfw.db` (private) |
+| Production API | Live | Docker container `upper-room-dfw` on EC2 `i-00e100431d0c38fce` (`072320589330.dkr.ecr.us-east-1.amazonaws.com/upper-room-dfw:latest`, port 8000 restricted to CloudFront prefix list `pl-3b927c52`) |
 | GitHub CI | Live | https://github.com/theemichaelk/upper-room-dfw (`main`) |
 
 ## What's working now
@@ -23,8 +25,8 @@
 
 | Email | Password |
 |-------|----------|
-| `michaelk@tsbrenterprises.com` | `Kingme05$` |
-| `theesaintmichael@gmail.com` | `Kingme05$` |
+| `michaelk@tsbrenterprises.com` | *(set via `ADMIN_PASSWORD` in `.env` / Amplify)* |
+| `theesaintmichael@gmail.com` | *(set via `ADMIN_PASSWORD` in `.env` / Amplify)* |
 
 Demo member: `hello@thegrovearlington.org` / `demo1234`
 
@@ -61,7 +63,7 @@ aws amplify update-app --app-id dbtc2f3y8pyam --region us-east-2 --environment-v
 
 ## New in this build
 
-- **105 church listings** in `data/churches.json` + generated `churches/*.html` pages
+- **89 verified church listings** in `data/churches.json` + matching `churches/*.html` pages
 - **S3 DB persistence** — SQLite backed up to `s3://upperroomdfw.com/data/urdfw.db` every 90s
 - **Live homepage stats** — `/api/stats/public` + `js/home-stats.js`
 - **Branded email templates** — welcome, password reset, leads, receipts

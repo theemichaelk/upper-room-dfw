@@ -12,7 +12,7 @@ const SKIP = new Set(CONFIG.skipPages || []);
 
 function walkHtml(dir, list = []) {
   for (const name of fs.readdirSync(dir)) {
-    if (name === 'node_modules' || name.startsWith('.')) continue;
+    if (name === 'node_modules' || name === 'upperroom-dfw-mobile' || name.startsWith('.')) continue;
     const full = path.join(dir, name);
     if (fs.statSync(full).isDirectory()) walkHtml(full, list);
     else if (name.endsWith('.html')) list.push(full);

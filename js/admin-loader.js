@@ -31,6 +31,12 @@
     'js/platform/25-control-panel.js',
     'js/platform/26-blog-admin.js',
     'js/platform/18-portal.js',
+    'js/platform/27-admin-dashboard-shell.js',
+    'js/platform/28-admin-llm-automation.js',
+    'js/platform/29-ai-studio.js',
+    'js/platform/30-social-connect.js',
+    'js/platform/31-admin-church-discovery.js',
+    'js/platform/32-smart-scanner.js',
     'js/platform/21-telemetry.js',
   ];
 

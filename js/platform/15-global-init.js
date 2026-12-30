@@ -77,11 +77,15 @@
 
   P.useGeolocation = function () {
     if (!navigator.geolocation) return;
+    try {
+      const allowed = document.featurePolicy?.allowsFeature?.('geolocation') ?? document.permissionsPolicy?.allowsFeature?.('geolocation');
+      if (allowed === false) return;
+    } catch { /* ignore */ }
     navigator.geolocation.getCurrentPosition((pos) => {
       P.searchState.centerLat = pos.coords.latitude;
       P.searchState.centerLng = pos.coords.longitude;
       P.emit('search:change', P.searchState);
-    });
+    }, () => { /* silent when denied or policy-restricted */ });
   };
 
   P.enhanceChurchPage = async function () {
@@ -201,7 +205,6 @@
     P.seedDemoData();
     P.injectGlobalToolbar();
     P.injectPoweredByFooter();
-    P.useGeolocation();
     P.enhanceChurchPage();
     P.loadPageSeoFromApi?.();
 

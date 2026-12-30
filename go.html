@@ -13,64 +13,6 @@
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5150713093785557" crossorigin="anonymous"></script>
 <!-- /urdfw-telemetry:v1 -->
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <meta name="theme-color" content="#0369a1">
   <meta name="format-detection" content="telephone=no">
 
@@ -93,8 +35,6 @@
 <!-- urdfw-body:v1 -->
 <!-- /urdfw-body:v1 -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5LDRMLLJ" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-
-
   <p id="status">Redirecting...</p>
   <script src="js/platform/00-core.js"></script>
   <script>
@@ -118,7 +58,10 @@
           }
         } catch { /* offline */ }
       }
-      window.location.href = url || 'https://upperroomdfw.com';
+      const safeUrl = (typeof url === 'string' && /^https?:\/\//i.test(url.trim()))
+        ? url.trim()
+        : 'https://upperroomdfw.com';
+      window.location.href = safeUrl;
     }
     document.getElementById('status').textContent = 'Redirecting...';
     resolveAndGo();

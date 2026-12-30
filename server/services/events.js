@@ -2,6 +2,14 @@ const { sendEmail } = require('./email');
 const { sendCampaign } = require('./campaigns');
 
 const { dispatchWebhooks } = require('./webhook-dispatcher');
+const automation = require('./automation');
+
+const AUTOMATION_EVENT_ALIAS = {
+  'user.registered': 'church.registered',
+  'client.approved': 'church.approved',
+  'subscriber.added': 'subscriber.joined',
+  'payment.completed': 'order.completed',
+};
 
 function adminEmails(db) {
   return db.prepare("SELECT email FROM users WHERE role = 'admin'").all().map((r) => r.email);
@@ -29,6 +37,10 @@ function createEventBus(db) {
     await Promise.allSettled(queue.map((fn) => fn(payload, { event, db, at })));
     dispatchWebhooks(db, event, payload).catch((err) => {
       console.error('[events] webhook dispatch:', err.message);
+    });
+    const autoEvent = AUTOMATION_EVENT_ALIAS[event] || event;
+    automation.emitAutomationEvent(db, autoEvent, payload).catch((err) => {
+      console.error('[events] automation webhook dispatch:', err.message);
     });
 
     return { event, at, handlers: queue.length };

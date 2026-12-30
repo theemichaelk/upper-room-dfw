@@ -1,12 +1,12 @@
 {
-  "scannedAt": "2026-07-17T02:39:54.393Z",
+  "scannedAt": "2026-12-09T05:04:25.485Z",
   "files": {
     "html": 240,
-    "js": 37,
+    "js": 36,
     "css": 8
   },
   "criticalCount": 0,
-  "warningCount": 188,
+  "warningCount": 187,
   "critical": [],
   "warnings": [
     {
@@ -869,10 +869,6 @@
     {
       "type": "NESTED_TEMPLATE_LITERAL_MARKERS",
       "file": "js/analytics-live.js"
-    },
-    {
-      "type": "NESTED_TEMPLATE_LITERAL_MARKERS",
-      "file": "js/app.js"
     },
     {
       "type": "NESTED_TEMPLATE_LITERAL_MARKERS",

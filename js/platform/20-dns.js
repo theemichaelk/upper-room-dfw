@@ -80,6 +80,30 @@
     el.innerHTML = '<p class="text-sm text-slate-500 py-4"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading DNS…</p>';
 
     if (P.apiConfig?.mode !== 'remote' || !localStorage.getItem('urdfw_api_token')) {
+      if (!isAdmin) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-semibold text-base"><i class="fa-solid fa-globe text-sky-600 mr-2" aria-hidden="true"></i>Custom Domain &amp; DNS Setup</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Connect your church domain or subdomain (e.g. <code>visit.yourchurch.org</code>) to your Upper Room DFW landing page.</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800">Route53 Ready</span>
+          </div>
+          <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 text-xs text-slate-700 space-y-2">
+            <div class="font-semibold text-sky-950">Recommended DNS Records for Church Domains</div>
+            <div class="grid sm:grid-cols-2 gap-2 font-mono text-[11px]">
+              <div class="bg-white border rounded-xl p-2.5"><strong>CNAME</strong> · <code>www</code> → <code>upperroomdfw.com</code></div>
+              <div class="bg-white border rounded-xl p-2.5"><strong>TXT</strong> · <code>_urdfw</code> → <code>verify-church-domain</code></div>
+            </div>
+            <p class="text-slate-600">Sign in with a live church partner account to manage your Route53 records directly, or request white-glove DNS setup from our support team.</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="window.switchMemberTab && window.switchMemberTab(9,'support')" class="px-3.5 py-1.5 bg-[#0369a1] text-white rounded-xl text-xs font-semibold">Request DNS Setup →</button>
+              <button type="button" onclick="window.switchMemberTab && window.switchMemberTab(17,'landing')" class="px-3.5 py-1.5 bg-white border rounded-xl text-xs font-semibold text-slate-700">Configure Landing Page</button>
+            </div>
+          </div>
+        </div>`;
+        return;
+      }
       el.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-900">
         <strong>API required.</strong> Sign in as admin with the platform API connected to manage DNS (nameservers, A, TXT, CNAME) via Route53.
       </div>`;
@@ -443,11 +467,31 @@
         }
       });
     } catch (err) {
-      el.innerHTML = `<div class="bg-red-50 border border-red-200 rounded-2xl p-4 text-sm text-red-700">
-        <strong>DNS panel error</strong>
-        <p class="mt-1 text-xs font-mono">${escDns(err.message)}</p>
-        <button type="button" class="mt-3 text-xs underline" id="dns-retry">Retry</button>
-      </div>`;
+      if (!isAdmin) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 text-xs text-slate-700 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <strong class="text-sky-950"><i class="fa-solid fa-globe text-sky-600 mr-1.5" aria-hidden="true"></i>Custom Domain &amp; DNS Setup</strong>
+              <button type="button" id="dns-retry" class="px-2.5 py-1 bg-white border border-sky-200 rounded-lg text-[11px] font-semibold text-sky-800 hover:bg-sky-100">Retry Live Sync</button>
+            </div>
+            <p class="text-slate-600">Live DNS sync is temporarily unavailable (${escDns(err.message)}). Standard church domain records:</p>
+            <div class="grid sm:grid-cols-2 gap-2 font-mono text-[11px]">
+              <div class="bg-white border rounded-xl p-2.5"><strong>CNAME</strong> · <code>www</code> → <code>upperroomdfw.com</code></div>
+              <div class="bg-white border rounded-xl p-2.5"><strong>TXT</strong> · <code>_urdfw</code> → <code>verify-church-domain</code></div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="window.switchMemberTab && window.switchMemberTab(9,'support')" class="px-3.5 py-1.5 bg-[#0369a1] text-white rounded-xl text-xs font-semibold">Request DNS Setup →</button>
+              <button type="button" onclick="window.switchMemberTab && window.switchMemberTab(17,'landing')" class="px-3.5 py-1.5 bg-white border rounded-xl text-xs font-semibold text-slate-700">Configure Landing Page</button>
+            </div>
+          </div>
+        </div>`;
+      } else {
+        el.innerHTML = `<div class="bg-red-50 border border-red-200 rounded-2xl p-4 text-sm text-red-700">
+          <strong>DNS panel error</strong>
+          <p class="mt-1 text-xs font-mono">${escDns(err.message)}</p>
+          <button type="button" class="mt-3 text-xs underline" id="dns-retry">Retry</button>
+        </div>`;
+      }
       el.querySelector('#dns-retry')?.addEventListener('click', () => P.renderDnsPanel(el, opts));
     }
   };

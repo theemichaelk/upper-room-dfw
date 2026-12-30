@@ -8,7 +8,11 @@ const https = require('https');
 const BASE = process.env.URDFW_URL || 'https://upperroomdfw.com';
 const API_BASE = process.env.URDFW_API_URL || 'https://main.dbtc2f3y8pyam.amplifyapp.com';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'michaelk@tsbrenterprises.com';
-const ADMIN_PASS = process.env.ADMIN_PASSWORD || 'Kingme05$';
+const ADMIN_PASS = process.env.ADMIN_PASSWORD || '';
+if (!ADMIN_PASS) {
+  console.error('Set ADMIN_PASSWORD env var before running test-production.js');
+  process.exit(1);
+}
 const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAD0lEQVR42mP8z5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==';
 
 function request(method, path, body, token, baseUrl) {

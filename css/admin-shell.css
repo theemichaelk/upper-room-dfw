@@ -1,0 +1,911 @@
+/* Upper Room DFW — App Dashboard Shell (Refined Admin Control Center) */
+
+#admin-app.urdfw-admin-shell {
+  --shell-bg: #f4f7fb;
+  --shell-surface: #ffffff;
+  --shell-surface-muted: rgba(248, 250, 252, 0.94);
+  --shell-surface-hover: #f1f5f9;
+  --shell-surface-active: #e2ecf7;
+  --shell-panel: #f8fafd;
+  --shell-menu: rgba(255, 255, 255, 0.98);
+  --shell-field: #ffffff;
+  --shell-field-inset: rgba(226, 236, 247, 0.72);
+  --shell-text: #0f172a;
+  --shell-text-medium: rgba(15, 23, 42, 0.74);
+  --shell-text-muted: rgba(15, 23, 42, 0.56);
+  --shell-text-soft: rgba(15, 23, 42, 0.44);
+  --shell-text-faint: rgba(15, 23, 42, 0.22);
+  --shell-border: #e2e8f0;
+  --shell-border-strong: #cbd5e1;
+  --shell-accent: #0369a1;
+  --shell-accent-bright: #0ea5e9;
+  --shell-accent-soft: rgba(14, 165, 233, 0.12);
+  --shell-accent-ink: #0369a1;
+  --shell-gold: #f59e0b;
+  --shell-success: #059669;
+  --shell-success-soft: rgba(16, 185, 129, 0.12);
+  --shell-warning: #d97706;
+  --shell-warning-soft: rgba(245, 158, 11, 0.14);
+  --shell-error: #dc2626;
+  --shell-error-soft: rgba(239, 68, 68, 0.12);
+  --shell-chart-ghost: rgba(15, 23, 42, 0.28);
+  --shell-shadow-surface:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 12px 24px -14px rgba(15, 23, 42, 0.12),
+    0 2px 6px -2px rgba(15, 23, 42, 0.05);
+  --shell-shadow-soft:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(15, 23, 42, 0.05);
+  --shell-shadow-menu:
+    0 20px 44px -16px rgba(15, 23, 42, 0.24),
+    0 0 0 1px var(--shell-border);
+  --shell-shadow-inset:
+    inset 0 1px 6px rgba(15, 23, 42, 0.08),
+    inset 0 0.5px 0.5px rgba(255, 255, 255, 0.75);
+
+  display: flex;
+  min-height: calc(100vh - 64px);
+  max-width: none !important;
+  width: 100%;
+  background: var(--shell-bg);
+  color: var(--shell-text);
+  position: relative;
+  overflow: clip;
+}
+
+#admin-app.urdfw-admin-shell.is-dark {
+  --shell-bg: #08111f;
+  --shell-surface: #0e1a2d;
+  --shell-surface-muted: rgba(14, 26, 45, 0.92);
+  --shell-surface-hover: #14243d;
+  --shell-surface-active: #1b3152;
+  --shell-panel: #0a1424;
+  --shell-menu: rgba(13, 25, 44, 0.97);
+  --shell-field: #0f1d33;
+  --shell-field-inset: rgba(5, 11, 22, 0.78);
+  --shell-text: #f1f5f9;
+  --shell-text-medium: rgba(241, 245, 249, 0.76);
+  --shell-text-muted: rgba(241, 245, 249, 0.58);
+  --shell-text-soft: rgba(241, 245, 249, 0.42);
+  --shell-text-faint: rgba(241, 245, 249, 0.22);
+  --shell-border: #1e2f4a;
+  --shell-border-strong: #2d466d;
+  --shell-accent: #38bdf8;
+  --shell-accent-bright: #38bdf8;
+  --shell-accent-soft: rgba(56, 189, 248, 0.14);
+  --shell-accent-ink: #7dd3fc;
+  --shell-success: #34d399;
+  --shell-success-soft: rgba(52, 211, 153, 0.14);
+  --shell-warning: #fbbf24;
+  --shell-warning-soft: rgba(251, 191, 36, 0.14);
+  --shell-error: #f87171;
+  --shell-error-soft: rgba(248, 113, 113, 0.15);
+  --shell-chart-ghost: rgba(241, 245, 249, 0.28);
+  --shell-shadow-surface:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 26px -12px rgba(0, 0, 0, 0.55);
+  --shell-shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shell-shadow-menu:
+    0 22px 44px -14px rgba(0, 0, 0, 0.8),
+    0 0 0 1px var(--shell-border);
+  --shell-shadow-inset: inset 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* ─── COLLAPSIBLE SIDEBAR RAIL ─── */
+#admin-app.urdfw-admin-shell .shell-sidebar {
+  /* Sticky full-height sidebar on desktop so all 15 tabs + quota + collapse rail stay in view */
+  position: sticky;
+  top: 64px;
+  height: calc(100vh - 64px);
+  align-self: flex-start;
+  z-index: 30;
+  width: 248px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--shell-border);
+  background: var(--shell-panel);
+  color: var(--shell-text);
+  transition: width 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  padding: 0;
+}
+
+#admin-app.urdfw-admin-shell.is-collapsed .shell-sidebar {
+  width: 68px;
+}
+
+#admin-app.urdfw-admin-shell.is-collapsed .shell-hide-collapsed {
+  display: none !important;
+}
+
+.shell-sidebar-head {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.75rem;
+  border-bottom: 1px solid var(--shell-border);
+  flex-shrink: 0;
+}
+
+#admin-app.urdfw-admin-shell.is-collapsed .shell-sidebar-head {
+  justify-content: center;
+  padding: 0 0.5rem;
+}
+
+.shell-workspace-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  flex: 1;
+  padding: 0.35rem 0.4rem;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.shell-workspace-btn:hover {
+  background: var(--shell-surface-hover);
+}
+
+.shell-workspace-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 2px 6px rgba(3, 105, 161, 0.35);
+}
+
+.shell-nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem 0.65rem;
+  scrollbar-width: none;
+}
+
+.shell-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.shell-nav-group + .shell-nav-group {
+  margin-top: 1.15rem;
+}
+
+.shell-nav-group-title {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--shell-text-soft);
+  padding: 0 0.6rem 0.35rem;
+}
+
+.shell-nav-divider {
+  display: none;
+  height: 1px;
+  width: 24px;
+  margin: 0 auto 0.5rem;
+  background: var(--shell-border);
+}
+
+#admin-app.urdfw-admin-shell.is-collapsed .shell-nav-divider {
+  display: block;
+}
+
+#admin-app.urdfw-admin-shell .shell-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  height: 36px;
+  padding: 0 0.65rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--shell-text-medium);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+#admin-app.urdfw-admin-shell.is-collapsed .shell-nav-item {
+  justify-content: center;
+  padding: 0;
+}
+
+#admin-app.urdfw-admin-shell .shell-nav-item:hover {
+  background: var(--shell-surface-hover);
+  color: var(--shell-text);
+}
+
+#admin-app.urdfw-admin-shell .shell-nav-item.active {
+  background: var(--shell-surface);
+  color: var(--shell-text);
+  font-weight: 600;
+  box-shadow: var(--shell-shadow-soft), 0 0 0 1px var(--shell-border);
+}
+
+#admin-app.urdfw-admin-shell .shell-nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 8px;
+  height: 20px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--shell-accent);
+}
+
+#admin-app.urdfw-admin-shell .shell-nav-item i {
+  width: 17px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--shell-text-muted);
+  flex-shrink: 0;
+}
+
+#admin-app.urdfw-admin-shell .shell-nav-item.active i {
+  color: var(--shell-accent-ink);
+}
+
+.shell-nav-badge {
+  margin-left: auto;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  background: var(--shell-surface-active);
+  color: var(--shell-text-muted);
+}
+
+.shell-nav-badge.is-accent {
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent-ink);
+}
+
+.shell-nav-badge.is-warn {
+  background: var(--shell-warning-soft);
+  color: var(--shell-warning);
+  font-weight: 700;
+}
+
+.shell-sidebar-filter-wrap {
+  padding: 0.55rem 0.65rem 0.2rem;
+  flex-shrink: 0;
+}
+
+.shell-sidebar-filter {
+  width: 100%;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--shell-border);
+  background: var(--shell-field);
+  color: var(--shell-text);
+  padding: 0 0.6rem 0 1.75rem;
+  font-size: 12px;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.shell-sidebar-filter:focus {
+  border-color: var(--shell-accent);
+  box-shadow: 0 0 0 2px var(--shell-accent-soft);
+}
+
+.shell-workspace-popover,
+.shell-cmd-popover {
+  position: absolute;
+  z-index: 45;
+  border-radius: 13px;
+  border: 1px solid var(--shell-border);
+  background: var(--shell-menu);
+  box-shadow: var(--shell-shadow-menu);
+  backdrop-filter: blur(14px);
+  padding: 0.4rem;
+}
+
+.shell-workspace-popover {
+  top: calc(100% + 4px);
+  left: 0.65rem;
+  right: 0.65rem;
+}
+
+.shell-cmd-popover {
+  top: calc(100% + 6px);
+  right: 0;
+  width: 320px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.shell-cmd-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.48rem 0.65rem;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--shell-text);
+  font-size: 12.5px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.shell-cmd-item:hover,
+.shell-cmd-item.is-selected {
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent-ink);
+}
+
+.shell-cmd-item i {
+  width: 15px;
+  text-align: center;
+  color: var(--shell-text-muted);
+}
+
+.shell-cmd-item.is-selected i,
+.shell-cmd-item:hover i {
+  color: var(--shell-accent-ink);
+}
+
+.shell-sidebar-foot {
+  border-top: 1px solid var(--shell-border);
+  padding: 0.65rem;
+  flex-shrink: 0;
+}
+
+.shell-quota-card {
+  margin-bottom: 0.65rem;
+  border-radius: 12px;
+  border: 1px solid var(--shell-border);
+  background: var(--shell-surface);
+  padding: 0.72rem 0.78rem;
+  box-shadow: var(--shell-shadow-soft);
+}
+
+.shell-meter-track {
+  margin-top: 0.45rem;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--shell-surface-active);
+  overflow: hidden;
+}
+
+.shell-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--shell-accent) 0%, var(--shell-accent-bright) 100%);
+  transition: width 350ms ease;
+}
+
+.shell-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%);
+  color: #ffffff;
+}
+
+.shell-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--shell-text-muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.shell-icon-btn:hover {
+  background: var(--shell-surface-hover);
+  color: var(--shell-text);
+  border-color: var(--shell-border);
+}
+
+.shell-icon-btn[aria-pressed="true"] {
+  background: var(--shell-surface-active);
+  color: var(--shell-text);
+}
+
+/* ─── MAIN HEADER & CONTENT WORKSPACE ─── */
+.shell-main-col {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-topbar {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid var(--shell-border);
+  background: var(--shell-surface-muted);
+  backdrop-filter: blur(12px);
+  position: sticky;
+  top: 64px;
+  z-index: 20;
+}
+
+.shell-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.shell-search-input {
+  height: 34px;
+  width: 220px;
+  border-radius: 9px;
+  border: 1px solid var(--shell-border);
+  background: var(--shell-field);
+  color: var(--shell-text);
+  padding: 0 2rem 0 2.05rem;
+  font-size: 13px;
+  outline: none;
+  box-shadow: var(--shell-shadow-soft);
+  transition: width 200ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.shell-search-input:focus {
+  width: 268px;
+  border-color: var(--shell-accent);
+  box-shadow: 0 0 0 3px var(--shell-accent-soft);
+}
+
+.shell-kbd {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--shell-border-strong);
+  background: var(--shell-panel);
+  color: var(--shell-text-soft);
+}
+
+.shell-search-input:focus + .shell-kbd {
+  opacity: 0;
+}
+
+.shell-body-scroll {
+  flex: 1;
+  padding: 1.35rem 1.5rem 2.5rem;
+  max-width: 1340px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ─── RANGE SEGMENTED RADIO CONTROL ─── */
+.shell-range-group {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(4, minmax(46px, 1fr));
+  padding: 3px;
+  border-radius: 11px;
+  border: 1px solid var(--shell-border);
+  background: var(--shell-field-inset);
+  box-shadow: var(--shell-shadow-inset);
+}
+
+.shell-range-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 4);
+  border-radius: 8px;
+  background: var(--shell-surface);
+  box-shadow: var(--shell-shadow-surface), 0 0 0 1px var(--shell-border);
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.shell-range-btn {
+  position: relative;
+  z-index: 1;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--shell-text-muted);
+  cursor: pointer;
+  border-radius: 8px;
+  transition: color 150ms ease;
+}
+
+.shell-range-btn[aria-checked="true"] {
+  color: var(--shell-text);
+}
+
+/* ─── CARDS, KPIS, CHART & TABLE ─── */
+.shell-card {
+  border-radius: 16px;
+  border: 1px solid var(--shell-border);
+  background: var(--shell-surface);
+  box-shadow: var(--shell-shadow-surface);
+}
+
+.shell-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+@media (max-width: 1100px) {
+  .shell-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .shell-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.shell-kpi-card {
+  padding: 1rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.shell-trend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-trend-pill.is-good {
+  background: var(--shell-success-soft);
+  color: var(--shell-success);
+}
+
+.shell-trend-pill.is-bad {
+  background: var(--shell-error-soft);
+  color: var(--shell-error);
+}
+
+.shell-charts-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 0.85rem;
+}
+
+@media (max-width: 1024px) {
+  .shell-charts-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.shell-chart-tooltip {
+  position: absolute;
+  top: 8px;
+  z-index: 10;
+  width: 184px;
+  pointer-events: none;
+  border-radius: 12px;
+  border: 1px solid var(--shell-border);
+  background: var(--shell-menu);
+  padding: 0.65rem 0.75rem;
+  box-shadow: var(--shell-shadow-menu);
+  backdrop-filter: blur(12px);
+}
+
+.shell-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.shell-status-pill.is-paid { background: var(--shell-success-soft); color: var(--shell-success); }
+.shell-status-pill.is-pending { background: var(--shell-warning-soft); color: var(--shell-warning); }
+.shell-status-pill.is-failed { background: var(--shell-error-soft); color: var(--shell-error); }
+.shell-status-pill.is-refunded { background: var(--shell-surface-active); color: var(--shell-text-muted); }
+
+.shell-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--shell-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.shell-filter-chip:hover {
+  background: var(--shell-surface-hover);
+  color: var(--shell-text);
+}
+
+.shell-filter-chip[aria-pressed="true"] {
+  border-color: var(--shell-border-strong);
+  background: var(--shell-surface-active);
+  color: var(--shell-text);
+}
+
+.shell-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.shell-table thead tr {
+  border-top: 1px solid var(--shell-border);
+  border-bottom: 1px solid var(--shell-border);
+  background: var(--shell-panel);
+  color: var(--shell-text-soft);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.shell-table tbody tr {
+  border-bottom: 1px solid var(--shell-border);
+  transition: background-color 100ms ease;
+}
+
+.shell-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.shell-table tbody tr:hover {
+  background: var(--shell-surface-hover);
+}
+
+.shell-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.shell-sort-btn:hover {
+  color: var(--shell-text);
+}
+
+/* Mobile drawer behavior below 1024px */
+.shell-drawer-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: rgba(2, 6, 23, 0.52);
+  backdrop-filter: blur(2px);
+}
+
+@media (max-width: 1023px) {
+  #admin-app.urdfw-admin-shell .shell-sidebar {
+    position: fixed;
+    top: 64px;
+    bottom: 0;
+    left: 0;
+    width: 260px !important;
+    transform: translateX(-100%);
+    transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+    box-shadow: 24px 0 48px rgba(2, 6, 23, 0.35);
+  }
+  #admin-app.urdfw-admin-shell .shell-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  #admin-app.urdfw-admin-shell .shell-sidebar.mobile-open ~ .shell-drawer-backdrop,
+  #admin-app.urdfw-admin-shell.drawer-open .shell-drawer-backdrop {
+    display: block;
+  }
+  .shell-body-scroll {
+    padding: 1rem;
+  }
+  .shell-search-wrap {
+    display: none;
+  }
+}
+
+/* Notifications popover */
+.shell-notif-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 310px;
+  z-index: 40;
+  border-radius: 14px;
+  border: 1px solid var(--shell-border);
+  background: var(--shell-menu);
+  box-shadow: var(--shell-shadow-menu);
+  padding: 0.75rem;
+}
+
+/* Dark theme adjustments for top site nav & inner legacy admin tab cards */
+body.urdfw-admin-dark {
+  background-color: #08111f !important;
+  color: #f1f5f9;
+}
+body.urdfw-admin-dark > nav {
+  background-color: #0b1526 !important;
+  border-color: #1e2f4a !important;
+  color: #e2e8f0 !important;
+}
+body.urdfw-admin-dark > nav a {
+  color: #cbd5e1 !important;
+}
+body.urdfw-admin-dark > nav a:hover {
+  color: #38bdf8 !important;
+}
+body.urdfw-admin-dark > nav .border {
+  border-color: #2d466d !important;
+}
+body.urdfw-admin-dark > nav .urdfw-halftone-wordmark-text {
+  background-image:
+    radial-gradient(circle, rgba(14, 165, 233, 0.45) 0.95px, transparent 1.15px),
+    linear-gradient(135deg, #ffffff 15%, #bae6fd 70%, #fde68a 100%);
+}
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .bg-white,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .portal-panel,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .bg-gradient-to-br,
+#admin-app.urdfw-admin-shell.is-dark .portal-stat {
+  background: var(--shell-surface) !important;
+  border-color: var(--shell-border) !important;
+  color: var(--shell-text) !important;
+}
+#admin-app.urdfw-admin-shell.is-dark .portal-stat-label {
+  color: var(--shell-text-muted) !important;
+}
+#admin-app.urdfw-admin-shell.is-dark .portal-stat-value {
+  color: var(--shell-accent-ink) !important;
+}
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .bg-slate-50,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .bg-slate-100,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .bg-sky-50,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .bg-emerald-50,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .bg-amber-50 {
+  background-color: var(--shell-panel) !important;
+  border-color: var(--shell-border) !important;
+  color: var(--shell-text) !important;
+}
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .text-slate-900,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .text-slate-800,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .text-sky-950,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .text-sky-900 {
+  color: var(--shell-text) !important;
+}
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .text-slate-700,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .text-slate-600,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root .text-slate-500 {
+  color: var(--shell-text-muted) !important;
+}
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root input,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root select,
+#admin-app.urdfw-admin-shell.is-dark #admin-platform-root textarea {
+  background-color: var(--shell-field) !important;
+  border-color: var(--shell-border) !important;
+  color: var(--shell-text) !important;
+}
+
+/* UI/UX Pro Max — Admin Shell Focus, Touch & Reduced Motion */
+#admin-app.urdfw-admin-shell :where(a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--shell-accent, #0284c7);
+  outline-offset: 2px;
+}
+
+#admin-app.urdfw-admin-shell button,
+#admin-app.urdfw-admin-shell a {
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #admin-app.urdfw-admin-shell *,
+  #admin-app.urdfw-admin-shell *::before,
+  #admin-app.urdfw-admin-shell *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* 10x Clickable KPI Cards + Shortcuts Modal */
+.shell-kpi-card[data-admin-tab] {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.shell-kpi-card[data-admin-tab]:hover {
+  transform: translateY(-2px);
+  border-color: var(--shell-accent);
+  box-shadow: 0 14px 28px -14px rgba(3, 105, 161, 0.25);
+}
+.shell-kpi-jump {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--shell-accent-ink);
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.shell-kpi-card[data-admin-tab]:hover .shell-kpi-jump {
+  opacity: 1;
+  transform: translateX(2px);
+}
+.shell-shortcuts-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(4px);
+}
+.shell-shortcuts-modal.hidden { display: none; }
+.shell-shortcuts-card {
+  width: 100%;
+  max-width: 400px;
+  border-radius: 16px;
+  border: 1px solid var(--shell-border);
+  background: var(--shell-surface);
+  color: var(--shell-text);
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--shell-shadow-menu);
+}
+.shell-kbd-inline {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--shell-border-strong);
+  background: var(--shell-panel);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+}

@@ -728,7 +728,7 @@
         P.portalToast?.('Page saved');
         if (onSave) onSave();
       } else {
-        alert(result.error || 'Save failed');
+        P.portalToast?.(result.error || 'Save failed');
       }
     });
   };

@@ -1,0 +1,44 @@
+name: Upper Room DFW — Verification Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start server and run full verification gate
+        env:
+          PORT: '8000'
+          NODE_ENV: 'development'
+          USE_FLOCI: '0'
+          BLOG_DRIP_SCHEDULER: '0'
+          ADMIN_PASSWORD: 'admin123'
+          JWT_SECRET: 'ci-verification-secret-32-chars-minimum'
+        run: |
+          node server/index.js &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          npm run verify:all

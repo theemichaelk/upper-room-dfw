@@ -1,0 +1,7 @@
+# Optional local Python runtime for Upper Room DFW Smart Document Scanner (PaddleOCR 3.0)
+# Install into an isolated local venv (gitignored & never shipped to cloud EC2):
+#   python -m venv .venv-ocr
+#   .venv-ocr\Scripts\pip install -r tools/ocr/requirements.txt
+paddlepaddle>=3.0.0
+paddleocr>=3.0.0
+pillow>=10.0.0

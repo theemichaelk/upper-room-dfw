@@ -315,7 +315,82 @@
   A.renderMemberCharts = function (el, data) {
     destroyCharts(el);
     const kpis = data.kpis || {};
+    const adv = data.advancedInsights || null;
+    const tierBadge = data.analyticsLevel === 'advanced'
+      ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Premium · Advanced Insights</span>'
+      : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800">Standard · Basic Analytics</span>';
+
+    const advBlock = adv
+      ? `
+        <div class="portal-panel mt-4 border-amber-200 bg-gradient-to-br from-amber-50/60 to-white">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="font-semibold text-sm flex items-center gap-2"><i class="fa-solid fa-crown text-amber-500"></i> Advanced Analytics &amp; Visitor Insights</h3>
+            <span class="text-xs text-amber-800 font-medium">${escText(adv.area)} Rank #${adv.areaRank} of ${adv.areaTotalChurches}</span>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 text-xs">
+            <div class="bg-white border rounded-xl p-3">
+              <div class="text-slate-500">Est. Monthly Views</div>
+              <div class="text-2xl font-bold text-slate-900 mt-1">${(adv.estimatedMonthlyViews || 0).toLocaleString()}</div>
+              <div class="text-[11px] text-emerald-600 mt-0.5">${adv.featuredPlacement ? 'Featured + Homepage Rotation ON' : 'Standard visibility'}</div>
+            </div>
+            <div class="bg-white border rounded-xl p-3">
+              <div class="text-slate-500">Inquiry Conversion</div>
+              <div class="text-2xl font-bold text-sky-700 mt-1">${adv.inquiryRate || 0}%</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${adv.areaDemandLeads || 0} leads in ${escText(adv.area)}</div>
+            </div>
+            <div class="bg-white border rounded-xl p-3">
+              <div class="text-slate-500">SEO Readiness Score</div>
+              <div class="text-2xl font-bold text-emerald-700 mt-1">${adv.seoScore || 0}/100</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${adv.reviewAverage || 4.8}★ (${adv.reviewCount || 0} reviews)</div>
+            </div>
+            <div class="bg-white border rounded-xl p-3">
+              <div class="text-slate-500">Campuses &amp; Events</div>
+              <div class="text-2xl font-bold text-indigo-700 mt-1">${adv.locationCount || 1} · ${adv.eventCount || 0}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Locations · Live events</div>
+            </div>
+          </div>
+          <div class="grid md:grid-cols-2 gap-4 text-xs">
+            <div class="bg-white border rounded-xl p-3">
+              <div class="font-semibold mb-2">Visitor Conversion Funnel</div>
+              <div class="space-y-2">
+                ${(adv.conversionFunnel || []).map((f, idx, arr) => {
+                  const max = Math.max(1, arr[0]?.count || 1);
+                  const pct = Math.max(4, Math.round((f.count / max) * 100));
+                  return `<div>
+                    <div class="flex justify-between mb-0.5"><span>${escText(f.stage)}</span><strong>${(f.count || 0).toLocaleString()}</strong></div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-[#0369a1]" style="width:${pct}%"></div></div>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+            <div class="bg-white border rounded-xl p-3">
+              <div class="font-semibold mb-2">SEO Boost Checklist</div>
+              <div class="space-y-1.5">
+                ${(adv.seoChecks || []).map((c) => `
+                  <div class="flex items-center justify-between">
+                    <span><i class="fa-solid ${c.ok ? 'fa-circle-check text-emerald-500' : 'fa-circle text-slate-300'} mr-1.5"></i>${escText(c.label)}</span>
+                    <span class="text-slate-400">+${c.pts}</span>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`
+      : `
+        <div class="portal-panel mt-4 border-dashed border-amber-300 bg-amber-50/50 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-semibold text-sm text-amber-900"><i class="fa-solid fa-lock mr-1.5 text-amber-600"></i>Advanced Analytics &amp; Visitor Insights (Premium)</h3>
+              <p class="text-slate-600 mt-1">${escText(data.upgradePrompt?.message || 'Upgrade to Premium ($79/mo) to unlock DFW area rank, conversion funnel, SEO score, and visitor demand benchmarks.')}</p>
+            </div>
+            <button type="button" onclick="window.switchMemberTab && window.switchMemberTab(1,'billing')" class="px-4 py-2 bg-[#0369a1] text-white rounded-xl font-semibold text-xs shrink-0">Upgrade to Premium →</button>
+          </div>
+        </div>`;
+
     el.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h3 class="font-semibold text-base">Church Analytics Dashboard</h3>
+        ${tierBadge}
+      </div>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         <div class="rounded-2xl p-4 bg-gradient-to-br from-sky-600 to-cyan-500 text-white">
           <div class="text-xs opacity-80">Total Leads</div><div class="text-3xl font-bold">${kpis.totalLeads || 0}</div></div>
@@ -332,8 +407,9 @@
       </div>
       <div class="portal-panel text-xs">
         <h3 class="font-semibold text-sm mb-2">Listing Status</h3>
-        <p><strong>${data.listing?.name || 'No listing linked'}</strong> — ${kpis.listingStatus} · ${kpis.package} ${kpis.isPaid ? '(paid)' : '(trial/free)'}</p>
-      </div>`;
+        <p><strong>${escText(data.listing?.name || 'No listing linked')}</strong> — ${escText(kpis.listingStatus)} · ${escText(kpis.package)} ${kpis.isPaid ? '(paid)' : '(30-day trial / free)'}</p>
+      </div>
+      ${advBlock}`;
 
     const days = data.charts?.leadsByDay || [];
     if (days.length && global.Chart) {

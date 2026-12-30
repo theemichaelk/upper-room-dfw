@@ -18,12 +18,23 @@
     { id: 7, title: 'Verified Listings & Community Trust', content: 'Complete profile, safety policies, and training for the verified badge families trust.', tip: 'Verified churches rank higher in Best Match sort.' },
   ];
 
-  const TAB_MAP = ['overview', 'billing', 'training', 'listing', 'leads', 'profile', 'messages', 'media', 'saved', 'support', 'notifications', 'reviews', 'claims', 'analytics', 'dns'];
+  const TAB_MAP = ['overview', 'billing', 'training', 'listing', 'leads', 'profile', 'messages', 'media', 'saved', 'support', 'notifications', 'reviews', 'claims', 'analytics', 'dns', 'events', 'locations', 'landing', 'ai-studio'];
 
   const MEMBER_TAB_INDEX = {
     overview: 0, billing: 1, training: 2, listing: 3, leads: 4,
     profile: 5, messages: 6, media: 7, saved: 8, support: 9,
     notifications: 10, reviews: 11, claims: 12, analytics: 13, dns: 14,
+    events: 15, locations: 16, landing: 17, 'ai-studio': 18,
+  };
+
+  const MEMBER_TAB_LABELS = {
+    overview: 'Overview', billing: 'Billing & Plans', training: 'Training',
+    listing: 'My Listing', leads: 'Leads & CRM', profile: 'Profile & Integrations',
+    messages: 'Messages', media: 'Media & Export', saved: 'Saved & Collections',
+    support: 'Support & Coaching', notifications: 'Notifications', reviews: 'Reviews',
+    claims: 'Listing Claims', analytics: 'Analytics', dns: 'Custom Domain & DNS',
+    events: 'Promoted Events', locations: 'Multi-Location Campuses',
+    landing: 'Landing & SEO Boost', 'ai-studio': 'AI Studio',
   };
 
   function bindMemberSidebarNav() {
@@ -36,8 +47,106 @@
       const tab = btn.dataset.memberTab;
       const idx = MEMBER_TAB_INDEX[tab];
       if (typeof idx !== 'number') return;
-      switchMemberTab(idx, tab);
+      switchMemberTab(idx, tab, { userInitiated: true });
     });
+
+    // Keyboard ArrowUp / ArrowDown nav in sidebar
+    const nav = document.getElementById('member-sidebar-nav');
+    nav?.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const items = Array.from(nav.querySelectorAll('[data-member-tab]')).filter((el) => el.style.display !== 'none');
+      const idx = items.indexOf(document.activeElement);
+      if (idx === -1 || !items.length) return;
+      e.preventDefault();
+      const next = e.key === 'ArrowDown' ? (idx + 1) % items.length : (idx - 1 + items.length) % items.length;
+      items[next]?.focus();
+    });
+
+    // Quick-jump filter input
+    const filterInput = document.getElementById('member-sidebar-filter');
+    if (filterInput && filterInput.dataset.bound !== '1') {
+      filterInput.dataset.bound = '1';
+      filterInput.addEventListener('input', (e) => {
+        const q = (e.target.value || '').trim().toLowerCase();
+        nav?.querySelectorAll('.member-nav-group').forEach((grp) => {
+          let visible = 0;
+          grp.querySelectorAll('[data-member-tab]').forEach((btn) => {
+            const hit = !q || (btn.textContent || '').toLowerCase().includes(q) || (btn.dataset.memberTab || '').toLowerCase().includes(q);
+            btn.style.display = hit ? '' : 'none';
+            if (hit) visible++;
+          });
+          grp.style.display = visible > 0 ? '' : 'none';
+        });
+      });
+      filterInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const first = Array.from(nav?.querySelectorAll('[data-member-tab]') || []).find((el) => el.style.display !== 'none');
+          if (first) {
+            e.preventDefault();
+            first.click();
+            filterInput.value = '';
+            filterInput.dispatchEvent(new Event('input'));
+          }
+        } else if (e.key === 'Escape') {
+          filterInput.value = '';
+          filterInput.dispatchEvent(new Event('input'));
+          filterInput.blur();
+        }
+      });
+    }
+
+    // Collapsible desktop rail
+    const shell = document.getElementById('dashboard-main');
+    const colBtn = document.getElementById('member-collapse-btn');
+    if (shell && colBtn && colBtn.dataset.bound !== '1') {
+      colBtn.dataset.bound = '1';
+      if (localStorage.getItem('urdfw_member_collapsed') === '1') shell.classList.add('is-collapsed');
+      const syncCol = () => {
+        const isCol = shell.classList.contains('is-collapsed');
+        colBtn.setAttribute('aria-expanded', String(!isCol));
+        colBtn.title = isCol ? 'Expand sidebar' : 'Collapse sidebar';
+        colBtn.innerHTML = isCol ? '<i class="fa-solid fa-angles-right text-xs" aria-hidden="true"></i>' : '<i class="fa-solid fa-angles-left text-xs" aria-hidden="true"></i>';
+      };
+      syncCol();
+      colBtn.addEventListener('click', () => {
+        shell.classList.toggle('is-collapsed');
+        localStorage.setItem('urdfw_member_collapsed', shell.classList.contains('is-collapsed') ? '1' : '0');
+        syncCol();
+      });
+    }
+  }
+
+  function updateMemberSidebarBadges(client) {
+    if (!client) return;
+    const leads = getMyLeads(client);
+    const newLeads = leads.filter((l) => (l.status || 'new') === 'new').length;
+    const leadBadge = document.getElementById('m-badge-leads');
+    if (leadBadge) {
+      if (newLeads > 0) { leadBadge.textContent = String(newLeads); leadBadge.classList.remove('hidden'); }
+      else leadBadge.classList.add('hidden');
+    }
+    const trainPct = computeTrainingProgress(client.email || client.id);
+    const trainBadge = document.getElementById('m-badge-training');
+    if (trainBadge) trainBadge.textContent = trainPct + '%';
+
+    const P = global.URDFWPlatform;
+    const user = P?.getMemberUser?.(client);
+    const notifs = user && P?.getNotifications ? P.getNotifications(user.id) : [];
+    const unreadNotifs = notifs.filter((n) => !n.read).length;
+    const notifBadge = document.getElementById('m-badge-notifs');
+    if (notifBadge) {
+      if (unreadNotifs > 0) { notifBadge.textContent = String(unreadNotifs); notifBadge.classList.remove('hidden'); }
+      else notifBadge.classList.add('hidden');
+    }
+  }
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function getClients() {
@@ -63,10 +172,11 @@
 
   function getTrialInfo(client) {
     const trialEnd = client.trialStart
-      ? new Date(new Date(client.trialStart).getTime() + 14 * 86400000)
+      ? new Date(new Date(client.trialStart).getTime() + 30 * 86400000)
       : null;
     const now = new Date();
-    const isTrial = trialEnd && now < trialEnd && !client.isPaid;
+    const pkg = String(client.package || '').toLowerCase();
+    const isTrial = !!(trialEnd && now < trialEnd && !client.isPaid && (pkg === 'standard' || pkg === 'premium'));
     const daysLeft = trialEnd ? Math.max(0, Math.ceil((trialEnd - now) / 86400000)) : 0;
     return { trialEnd, isTrial, daysLeft, isActive: !!client.isPaid };
   }
@@ -165,6 +275,8 @@
     e.preventDefault();
     const email = document.getElementById('client-email').value.trim().toLowerCase();
     const pass = document.getElementById('client-pass')?.value || '';
+    const errBox = document.getElementById('client-login-error');
+    if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
     const btn = e.target.querySelector('button[type="submit"]');
     const btnHtml = btn?.innerHTML;
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing in…'; }
@@ -174,10 +286,16 @@
     let res = null;
 
     if (P?.api?.auth?.loginMember) {
-      res = await P.api.auth.loginMember(email, pass);
-      if (!res.ok) {
+      try {
+        res = await P.api.auth.loginMember(email, pass);
+      } catch (err) {
+        res = { ok: false, error: err?.message || 'Login failed.' };
+      }
+      if (!res?.ok) {
         if (btn) { btn.disabled = false; btn.innerHTML = btnHtml; }
-        alert(res.error || 'Login failed.');
+        const msg = res?.error || 'Login failed. Check your email and password.';
+        if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
+        P?.portalToast?.(msg);
         return;
       }
       client = res.client;
@@ -339,7 +457,24 @@
     document.getElementById('stat-plan').textContent = live.isPaid ? (live.package || 'Standard') : 'Trial';
 
     const P = global.URDFWPlatform;
-    if (P?.renderMemberQuickStats) P.renderMemberQuickStats(live);
+    if (P?.renderMemberQuickStats) {
+      P.renderMemberQuickStats(live);
+    } else {
+      const el = document.getElementById('member-quick-stats');
+      if (el) {
+        const lStat = live.status === 'approved' || live.isPaid ? 'Live' : 'Pending';
+        const lLeads = getRelevantLeadsCount(live);
+        const lTrain = computeTrainingProgress(live.email || live.id);
+        const lPlan = live.isPaid ? (live.package || 'Standard') : 'Trial';
+        el.className = 'member-metrics';
+        el.innerHTML = `
+          <button type="button" class="member-metric member-metric-btn" onclick="switchMemberTab(3,'listing',{userInitiated:true})"><div class="member-metric-label">Listing <span class="member-metric-arrow" aria-hidden="true">→</span></div><div class="member-metric-value">${escHtml(lStat)}</div></button>
+          <button type="button" class="member-metric member-metric-btn" onclick="switchMemberTab(4,'leads',{userInitiated:true})"><div class="member-metric-label">Leads <span class="member-metric-arrow" aria-hidden="true">→</span></div><div class="member-metric-value">${lLeads}</div></button>
+          <button type="button" class="member-metric member-metric-btn" onclick="switchMemberTab(2,'training',{userInitiated:true})"><div class="member-metric-label">Training <span class="member-metric-arrow" aria-hidden="true">→</span></div><div class="member-metric-value">${lTrain}%</div></button>
+          <button type="button" class="member-metric member-metric-btn" onclick="switchMemberTab(1,'billing',{userInitiated:true})"><div class="member-metric-label">Plan <span class="member-metric-arrow" aria-hidden="true">→</span></div><div class="member-metric-value" style="font-size:1rem">${escHtml(lPlan)}</div></button>`;
+      }
+    }
+    updateMemberSidebarBadges(live);
   }
 
   function getOnboardingSteps(client) {
@@ -361,7 +496,7 @@
     billing: 'fa-credit-card',
     leads: 'fa-envelope-open-text',
     analytics: 'fa-chart-line',
-    success: 'fa-sparkles',
+    success: 'fa-wand-magic-sparkles',
   };
 
   function getNextAction(client) {
@@ -402,11 +537,19 @@
 
     const onboardEl = document.getElementById('member-onboarding');
     if (onboardEl) {
-      onboardEl.innerHTML = steps.map((s) => `
-        <div class="member-step ${s.done ? 'is-done' : ''}">
-          <span class="member-step-mark">${s.done ? '<i class="fa-solid fa-check"></i>' : ''}</span>
-          <span>${s.label}${s.progress !== undefined && !s.done ? ' · ' + s.progress + '%' : ''}</span>
-        </div>`).join('');
+      const doneCount = steps.filter((s) => s.done).length;
+      const donePct = Math.round((doneCount / steps.length) * 100);
+      onboardEl.innerHTML = `
+        <div class="member-step-progress">
+          <div class="member-step-progress-meta"><span>${doneCount} of ${steps.length} complete</span><span>${donePct}%</span></div>
+          <div class="member-step-progress-track"><div class="member-step-progress-fill" style="width:${donePct}%"></div></div>
+        </div>
+        ` + steps.map((s) => `
+        <button type="button" class="member-step member-step-btn ${s.done ? 'is-done' : ''}" onclick="switchMemberTab(${s.tab}, '${TAB_MAP[s.tab]}', { userInitiated: true })">
+          <span class="member-step-mark" aria-hidden="true">${s.done ? '<i class="fa-solid fa-check"></i>' : ''}</span>
+          <span class="flex-1 text-left">${escHtml(s.label)}${s.progress !== undefined && !s.done ? ' · ' + s.progress + '%' : ''}</span>
+          <span class="member-step-go" aria-hidden="true">${s.done ? 'Review' : 'Open'} →</span>
+        </button>`).join('');
     }
 
     const previewEl = document.getElementById('overview-leads-preview');
@@ -414,10 +557,10 @@
       const recent = getMyLeads(client).slice(0, 3);
       previewEl.innerHTML = recent.length
         ? recent.map((l) => `
-            <div class="member-lead-preview">
-              <strong>${l.name}</strong>
-              <span>${(l.status || 'new')} · ${new Date(l.date).toLocaleDateString()}</span>
-            </div>`).join('')
+            <button type="button" class="member-lead-preview member-lead-preview-btn" onclick="viewLeadDetail('${escHtml(l.id)}')">
+              <strong>${escHtml(l.name || 'Visitor')}</strong>
+              <span>${escHtml(l.status || 'new')} · ${l.date ? new Date(l.date).toLocaleDateString() : ''}</span>
+            </button>`).join('')
         : '<p class="member-lead-preview-empty">No leads yet — keep your listing updated.</p>';
     }
 
@@ -442,8 +585,8 @@
           options: {
             responsive: true,
             scales: {
-              y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { family: 'DM Sans' } } },
-              x: { grid: { display: false }, ticks: { font: { family: 'DM Sans', weight: '600' } } },
+              y: { beginAtZero: true, grid: { color: document.body.classList.contains('member-dark') ? 'rgba(148,163,184,0.16)' : '#f1f5f9' }, ticks: { color: document.body.classList.contains('member-dark') ? '#94a3b8' : '#64748b', font: { family: 'DM Sans' } } },
+              x: { grid: { display: false }, ticks: { color: document.body.classList.contains('member-dark') ? '#cbd5e1' : '#334155', font: { family: 'DM Sans', weight: '600' } } },
             },
             plugins: { legend: { display: false } },
           },
@@ -456,13 +599,16 @@
     const statusEl = document.getElementById('billing-status');
     const formEl = document.getElementById('payment-form');
     const histEl = document.getElementById('payment-history');
-    const { isTrial, isActive } = getTrialInfo(client);
-    const needsPay = !isActive;
+    const { isTrial, daysLeft, isActive } = getTrialInfo(client);
+    const isPremiumPaid = isActive && String(client.package || '').toLowerCase() === 'premium';
+    const needsPay = !isPremiumPaid;
 
     if (statusEl) {
-      statusEl.textContent = isActive
-        ? 'Subscribed on ' + (client.package || 'Standard') + ' — renews monthly.'
-        : (isTrial ? 'Free trial active. Pick a plan below to stay live after it ends.' : 'Trial ended. Choose a plan to restore full visibility.');
+      statusEl.textContent = isPremiumPaid
+        ? 'Subscribed on Premium ($79/mo) — all features & homepage rotation active.'
+        : (isActive
+          ? 'Subscribed on ' + (client.package || 'Standard') + ' ($29/mo) — upgrade to Premium ($79/mo) below anytime.'
+          : (isTrial ? '30-Day Free Trial active (' + daysLeft + ' days left on ' + (client.package || 'Standard') + '). Activate billing below anytime.' : 'Choose Standard ($29/mo) or Premium ($79/mo) to unlock church tools.'));
     }
 
     if (formEl) formEl.classList.toggle('hidden', !needsPay);
@@ -728,7 +874,9 @@
   }
 
   function previewMyListing() {
-    if (currentClient) global.location.href = 'directory.html';
+    if (!currentClient) return;
+    const q = currentClient.name ? '?q=' + encodeURIComponent(currentClient.name) : '';
+    window.open('directory.html' + q, '_blank', 'noopener');
   }
 
   function simulatePhotoUpload(input) {
@@ -767,23 +915,29 @@
         </div>
       </div>
       ${myLeads.length ? myLeads.map((l) => {
-        const initial = (l.name || '?').charAt(0).toUpperCase();
+        const safeId = escHtml(l.id);
+        const safeName = escHtml(l.name || 'Visitor');
+        const safeEmail = escHtml(l.email || '');
+        const safeMsg = escHtml(l.message || '');
+        const initial = escHtml((l.name || '?').charAt(0).toUpperCase());
         const status = l.status || 'new';
+        const safeStatus = escHtml(status);
         const badgeClass = status === 'contacted' ? 'is-contacted' : 'is-new';
+        const dateStr = l.date ? new Date(l.date).toLocaleDateString() : '';
         return `
         <div class="member-lead">
           <div class="member-lead-top">
             <span class="member-lead-avatar">${initial}</span>
             <div>
-              <strong>${l.name}</strong>
-              <span class="member-lead-badge ${badgeClass}">${status}</span>
-              <div style="font-size:0.75rem;color:#94a3b8">${new Date(l.date).toLocaleDateString()} · ${l.email}</div>
+              <strong>${safeName}</strong>
+              <span class="member-lead-badge ${badgeClass}">${safeStatus}</span>
+              <div style="font-size:0.75rem;color:#94a3b8">${escHtml(dateStr)} · ${safeEmail}</div>
             </div>
           </div>
-          <p class="member-lead-msg">${l.message}</p>
+          <p class="member-lead-msg">${safeMsg}</p>
           <div class="member-lead-actions">
-            ${status !== 'contacted' ? `<button type="button" class="member-btn-primary" onclick="replyToLead('${l.id}')">Mark contacted</button>` : ''}
-            <button type="button" class="member-btn-secondary" onclick="viewLeadDetail('${l.id}')">Details</button>
+            ${status !== 'contacted' ? `<button type="button" class="member-btn-primary" onclick="replyToLead('${safeId}')">Mark contacted</button>` : ''}
+            <button type="button" class="member-btn-secondary" onclick="viewLeadDetail('${safeId}')">Details</button>
           </div>
         </div>`;
       }).join('') : '<div class="member-empty">No leads for this filter.</div>'}`;
@@ -822,13 +976,14 @@
     const l = leads.find((x) => x.id === leadId) || { name: 'Lead', message: 'No details.', status: 'new' };
     const panel = document.createElement('div');
     panel.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4';
+    const safeEmailHref = l.email ? encodeURIComponent(l.email) : '';
     panel.innerHTML = `
       <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl text-sm">
-        <h3 class="font-bold text-lg mb-2">${l.name || 'Lead'}</h3>
-        <p class="text-slate-500">${l.email || ''} ${l.phone ? '· ' + l.phone : ''}</p>
-        <p class="mt-4 text-slate-700">${l.message || ''}</p>
-        <p class="mt-3 text-xs"><span class="font-semibold">Status:</span> ${l.status || 'new'}</p>
-        ${l.email ? `<a href="mailto:${l.email}" class="inline-block mt-4 px-4 py-2 bg-[#0369a1] text-white rounded-xl">Reply via Email</a>` : ''}
+        <h3 class="font-bold text-lg mb-2">${escHtml(l.name || 'Lead')}</h3>
+        <p class="text-slate-500">${escHtml(l.email || '')} ${l.phone ? '· ' + escHtml(l.phone) : ''}</p>
+        <p class="mt-4 text-slate-700">${escHtml(l.message || '')}</p>
+        <p class="mt-3 text-xs"><span class="font-semibold">Status:</span> ${escHtml(l.status || 'new')}</p>
+        ${l.email ? `<a href="mailto:${safeEmailHref}" class="inline-block mt-4 px-4 py-2 bg-[#0369a1] text-white rounded-xl">Reply via Email</a>` : ''}
         <button type="button" class="block mt-3 w-full py-2 border rounded-xl" onclick="this.closest('.fixed').remove()">Close</button>
       </div>`;
     document.body.appendChild(panel);
@@ -854,9 +1009,14 @@
     if (id === 'claims') P.renderMemberClaims?.(document.getElementById('member-platform-claims'), client);
     if (id === 'analytics') P.renderMemberAnalytics?.(document.getElementById('member-platform-analytics'), client);
     if (id === 'dns') P.renderMemberDns?.(document.getElementById('member-platform-dns'));
+    if (id === 'events') P.renderMemberEvents?.(document.getElementById('member-platform-events'), client);
+    if (id === 'locations') P.renderMemberLocations?.(document.getElementById('member-platform-locations'), client);
+    if (id === 'landing') P.renderMemberCustomLanding?.(document.getElementById('member-platform-landing'), client);
+    if (id === 'ai-studio') P.renderMemberAiStudio?.(document.getElementById('member-platform-ai-studio'), client);
   }
 
-  function switchMemberTab(n, tabId) {
+  function switchMemberTab(n, tabId, opts) {
+    opts = opts || {};
     const pane = document.getElementById('member-tab-' + n);
     if (!pane) return;
 
@@ -868,7 +1028,19 @@
     const id = tabId || TAB_MAP[n];
     const sidebar = document.getElementById('member-sidebar-nav');
     if (sidebar && id) {
-      sidebar.querySelectorAll('[data-member-tab]').forEach((b) => b.classList.toggle('active', b.dataset.memberTab === id));
+      sidebar.querySelectorAll('[data-member-tab]').forEach((b) => {
+        const isCurrent = b.dataset.memberTab === id;
+        b.classList.toggle('active', isCurrent);
+        if (isCurrent) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+    }
+
+    const crumb = document.getElementById('member-breadcrumb-current');
+    if (crumb && id) crumb.textContent = MEMBER_TAB_LABELS[id] || id;
+
+    if (id && !opts.fromHash && location.hash !== '#' + id) {
+      try { history.replaceState(null, '', '#' + id); } catch { /* ignore */ }
     }
 
     document.getElementById('dashboard-main')?.classList.remove('drawer-open');
@@ -880,11 +1052,15 @@
     if (id === 'billing' && currentClient) renderBilling(currentClient);
     if (id === 'leads' && currentClient) {
       loadApiLeads().then(() => {
-        if (currentClient) renderLeads(currentClient);
+        if (currentClient) {
+          renderLeads(currentClient);
+          updateMemberSidebarBadges(currentClient);
+        }
       });
     }
-    pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    document.querySelector('.member-workspace')?.scrollTo?.({ top: 0, behavior: 'smooth' });
+    if (opts.userInitiated && window.scrollY > 80) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   global.switchMemberTab = switchMemberTab;
@@ -955,13 +1131,104 @@
     sessionStorage.removeItem('urdfw_pending_coupon');
   }
 
+  function bindMemberLoginShortcuts() {
+    const demoBtn = document.getElementById('member-demo-fill');
+    if (demoBtn && demoBtn.dataset.bound !== '1') {
+      demoBtn.dataset.bound = '1';
+      demoBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const em = document.getElementById('client-email');
+        const pw = document.getElementById('client-pass');
+        if (em) em.value = 'hello@thegrovearlington.org';
+        if (pw) pw.value = 'demo1234';
+        global.URDFWPlatform?.portalToast?.('Demo credentials filled — click Open dashboard to sign in.');
+        document.querySelector('#client-login-form button[type="submit"]')?.focus();
+      });
+    }
+
+    const forgotBtn = document.getElementById('member-forgot-pass');
+    if (forgotBtn && forgotBtn.dataset.bound !== '1') {
+      forgotBtn.dataset.bound = '1';
+      forgotBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('client-email')?.value?.trim();
+        if (!email) { global.URDFWPlatform?.portalToast?.('Enter your email address first.'); return; }
+        try {
+          const res = await global.URDFWPlatform?.api?.auth?.forgotPassword?.(email);
+          global.URDFWPlatform?.portalToast?.(res?.message || 'If that account exists, a reset email was sent.');
+        } catch (err) {
+          global.URDFWPlatform?.portalToast?.(err?.message || 'Could not send reset email.');
+        }
+      });
+    }
+  }
+
+  function applyHashTab() {
+    if (!currentClient) return;
+    const raw = (location.hash || '').replace(/^#/, '').trim();
+    if (!raw) return;
+    if (raw === 'billing' && sessionStorage.getItem('urdfw_pending_plan')) {
+      handlePendingPlan();
+      return;
+    }
+    const idx = MEMBER_TAB_INDEX[raw];
+    if (typeof idx === 'number') {
+      switchMemberTab(idx, raw, { fromHash: true });
+    }
+  }
+
   global.addEventListener('DOMContentLoaded', () => {
+    bindMemberLoginShortcuts();
     bindMemberSidebarNav();
     bootMemberPortal();
     setTimeout(() => {
       handleBillingReturn();
-      if (location.hash === '#billing') handlePendingPlan();
-    }, 800);
+      applyHashTab();
+    }, 350);
+
+    global.addEventListener('urdfw:ready', () => {
+      global.URDFWPlatform?.renderApiStatusPanel?.('member-api-status');
+      if (currentClient) updateMemberSidebarBadges(currentClient);
+    });
+    global.addEventListener('hashchange', applyHashTab);
+
+    // Member Light/Dark theme toggle
+    const mThemeBtn = document.getElementById('member-theme-toggle');
+    if (localStorage.getItem('urdfw_member_theme') === 'dark') document.body.classList.add('member-dark');
+    const syncMemberTheme = () => {
+      if (!mThemeBtn) return;
+      const dark = document.body.classList.contains('member-dark');
+      mThemeBtn.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+      mThemeBtn.innerHTML = dark ? '<i class="fa-solid fa-sun text-amber-400" aria-hidden="true"></i>' : '<i class="fa-solid fa-moon" aria-hidden="true"></i>';
+    };
+    syncMemberTheme();
+    mThemeBtn?.addEventListener('click', () => {
+      document.body.classList.toggle('member-dark');
+      localStorage.setItem('urdfw_member_theme', document.body.classList.contains('member-dark') ? 'dark' : 'light');
+      syncMemberTheme();
+      if (currentClient) renderOverview(currentClient);
+    });
+
+    // Global "/", Ctrl+K focuses sidebar quick-jump filter; "[" toggles rail collapse; Esc closes drawer
+    document.addEventListener('keydown', (e) => {
+      const dash = document.getElementById('dashboard-main');
+      if (!dash || dash.classList.contains('hidden')) return;
+      const isCmdK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
+      const inField = !!e.target?.closest?.('input, textarea, select, [contenteditable="true"]');
+      if (isCmdK || (!inField && e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+        e.preventDefault();
+        if (dash.classList.contains('is-collapsed')) {
+          dash.classList.remove('is-collapsed');
+          localStorage.setItem('urdfw_member_collapsed', '0');
+        }
+        const inp = document.getElementById('member-sidebar-filter');
+        if (inp) { inp.focus(); inp.select(); }
+      } else if (!inField && e.key === '[' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        document.getElementById('member-collapse-btn')?.click();
+      } else if (e.key === 'Escape') {
+        dash.classList.remove('drawer-open');
+      }
+    });
 
     document.getElementById('member-sidebar-toggle')?.addEventListener('click', toggleMemberSidebar);
     document.getElementById('member-drawer-backdrop')?.addEventListener('click', () => {
@@ -995,7 +1262,94 @@
     }
   }
 
+  async function optimizeMyListingWithAI() {
+    const P = global.URDFWPlatform;
+    const btn = document.getElementById('ai-optimize-btn');
+    const out = document.getElementById('ai-optimize-result');
+    const token = localStorage.getItem('urdfw_api_token');
+    if (!token) {
+      P?.portalToast?.('Sign in to use the AI Listing Optimizer.');
+      return;
+    }
+    const payload = {
+      name: document.getElementById('l-name')?.value?.trim() || currentClient?.name || '',
+      area: document.getElementById('l-area')?.value?.trim() || currentClient?.area || '',
+      description: document.getElementById('l-desc')?.value?.trim() || '',
+      phone: document.getElementById('l-phone')?.value?.trim() || '',
+      website: document.getElementById('l-website')?.value?.trim() || '',
+      times: document.getElementById('l-times')?.value?.trim() || '',
+      category: document.getElementById('l-category')?.value?.trim() || 'Church',
+    };
+    const origHtml = btn?.innerHTML;
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Optimizing…'; }
+    if (out) { out.classList.remove('hidden'); out.textContent = 'Analyzing your church profile with AI…'; }
+
+    try {
+      const res = await fetch('/api/listings/optimize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.status === 403 && data?.code === 'PLAN_UPGRADE_REQUIRED') {
+        if (out) {
+          out.innerHTML = '<div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs flex flex-wrap items-center justify-between gap-2"><span><strong><i class="fa-solid fa-crown text-amber-600 mr-1"></i>Premium Feature:</strong> ' + escHtml(data.error) + '</span><button type="button" onclick="switchMemberTab(1,\'billing\')" class="px-3 py-1.5 bg-[#0369a1] text-white rounded-xl font-semibold">Upgrade to Premium ($79/mo)</button></div>';
+        }
+        return;
+      }
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Optimization failed');
+
+      if (out) {
+        out.textContent = '';
+        const card = document.createElement('div');
+        card.className = 'bg-sky-50 border border-sky-200 rounded-2xl p-4 text-xs space-y-2';
+
+        const hdr = document.createElement('div');
+        hdr.className = 'flex items-center justify-between gap-2';
+        const title = document.createElement('strong');
+        title.className = 'text-sky-900';
+        title.textContent = `Upper Room DFW AI Score: ${data.completenessScore}/100`;
+        const applyBtn = document.createElement('button');
+        applyBtn.type = 'button';
+        applyBtn.className = 'px-3 py-1 bg-sky-700 text-white rounded-xl text-xs font-semibold';
+        applyBtn.textContent = 'Apply Suggestion';
+        applyBtn.addEventListener('click', () => {
+          const descEl = document.getElementById('l-desc');
+          const kwEl = document.getElementById('l-keywords');
+          if (descEl && data.optimizedDescription) descEl.value = data.optimizedDescription;
+          if (kwEl && Array.isArray(data.suggestedTags) && data.suggestedTags.length) {
+            kwEl.value = data.suggestedTags.join(', ');
+          }
+          P?.portalToast?.('Applied AI suggestion — click Save listing to publish.');
+        });
+        hdr.append(title, applyBtn);
+
+        const descP = document.createElement('p');
+        descP.className = 'text-slate-700';
+        descP.textContent = data.optimizedDescription || '';
+
+        const tagsDiv = document.createElement('div');
+        tagsDiv.className = 'text-slate-500';
+        tagsDiv.textContent = 'Suggested tags: ' + (data.suggestedTags || []).join(', ');
+
+        card.append(hdr, descP, tagsDiv);
+        if (Array.isArray(data.recommendations) && data.recommendations.length) {
+          const tips = document.createElement('div');
+          tips.className = 'text-slate-600';
+          tips.textContent = 'Tips: ' + data.recommendations.join(' · ');
+          card.appendChild(tips);
+        }
+        out.appendChild(card);
+      }
+    } catch (err) {
+      if (out) out.textContent = err.message || 'Could not optimize listing.';
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+    }
+  }
+
   global.simulatePhotoUpload = simulatePhotoUpload;
+  global.optimizeMyListingWithAI = optimizeMyListingWithAI;
   global.openBillingPortal = openBillingPortal;
   global.setLeadsFilter = setLeadsFilter;
   global.replyToLead = replyToLead;
@@ -1006,7 +1360,9 @@
   global.URDFW = global.URDFW || {};
   global.URDFW.loginAsDemo = () => {
     const em = document.getElementById('client-email');
+    const pw = document.getElementById('client-pass');
     if (em) em.value = 'hello@thegrovearlington.org';
+    if (pw) pw.value = 'demo1234';
     document.getElementById('client-login-form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   };
 })(window);

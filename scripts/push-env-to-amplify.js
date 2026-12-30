@@ -26,8 +26,6 @@ const vars = {
   APP_URL: 'https://upperroomdfw.com',
   NODE_ENV: 'production',
   ADMIN_EMAILS: 'theesaintmichael@gmail.com,michaelk@tsbrenterprises.com',
-  ADMIN_PASSWORD: 'Kingme05$',
-  JWT_SECRET: 'myviRxs6g0e5-zPiZ9CrBPjQUx6IaDGvNCeIFUOLoZ9wt_MBHNEQHzEKyXA-4nfH',
   DB_BACKUP_BUCKET: 'upperroomdfw.com',
   DB_BACKUP_KEY: 'data/urdfw.db',
   DB_BACKUP_INTERVAL_MS: '90000',
@@ -45,7 +43,10 @@ for (const line of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
   if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
     val = val.slice(1, -1);
   }
+  // Never push local Floci / AWS emulator settings to Amplify
   if (key.startsWith('AWS_')) continue;
+  if (key.startsWith('FLOCI_') || key === 'USE_FLOCI' || key === 'AWS_ENDPOINT_URL' || key === 'AWS_S3_FORCE_PATH_STYLE') continue;
+  if (key === 'MEDIA_PUBLIC_BASE' && /localhost|127\.0\.0\.1/.test(val)) continue;
   vars[key] = val;
 }
 
@@ -56,13 +57,13 @@ if (vars.STRIPE_MODE === 'live' && vars.STRIPE_SECRET_KEY_LIVE) {
   vars.STRIPE_PRICE_PREMIUM = vars.STRIPE_PRICE_PREMIUM_LIVE || vars.STRIPE_PRICE_PREMIUM;
 }
 
-// Production overrides — always win over local .env
+// Production overrides — always win over local .env (secrets must come from .env or process.env)
 Object.assign(vars, {
   APP_URL: 'https://upperroomdfw.com',
   NODE_ENV: 'production',
-  ADMIN_EMAILS: 'theesaintmichael@gmail.com,michaelk@tsbrenterprises.com',
-  ADMIN_PASSWORD: 'Kingme05$',
-  JWT_SECRET: 'myviRxs6g0e5-zPiZ9CrBPjQUx6IaDGvNCeIFUOLoZ9wt_MBHNEQHzEKyXA-4nfH',
+  ADMIN_EMAILS: vars.ADMIN_EMAILS || process.env.ADMIN_EMAILS || 'theesaintmichael@gmail.com,michaelk@tsbrenterprises.com',
+  ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || vars.ADMIN_PASSWORD || '',
+  JWT_SECRET: process.env.JWT_SECRET || vars.JWT_SECRET || '',
   DB_BACKUP_BUCKET: 'upperroomdfw.com',
   DB_BACKUP_KEY: 'data/urdfw.db',
   DB_BACKUP_INTERVAL_MS: '90000',
@@ -73,6 +74,10 @@ Object.assign(vars, {
   STRIPE_PRICE_STANDARD: vars.STRIPE_PRICE_STANDARD_LIVE || vars.STRIPE_PRICE_STANDARD,
   STRIPE_PRICE_PREMIUM: vars.STRIPE_PRICE_PREMIUM_LIVE || vars.STRIPE_PRICE_PREMIUM,
 });
+if (!vars.ADMIN_PASSWORD || !vars.JWT_SECRET) {
+  console.error('Missing ADMIN_PASSWORD or JWT_SECRET in .env / environment. Refusing to push incomplete secrets.');
+  process.exit(1);
+}
 delete vars.PORT;
 delete vars.ADMIN_EMAIL;
 

@@ -96,8 +96,8 @@ const TEMPLATE = `<!DOCTYPE html>
             {{EMAIL_LINE}}
             {{WEBSITE_LINE}}
           </div>
-          <button onclick="window.fakeAction('Directions to {{NAME}}', '{{ADDRESS}} — Google Maps would open in production.')" class="mt-4 w-full py-2 text-sm border rounded-2xl hover:bg-slate-50 font-semibold">Get Directions</button>
-          <button onclick="window.fakeAction('Contact {{NAME}}', 'Thank you! This would open your email client in a live site.')" class="mt-2 w-full py-2 bg-indigo-900 text-white text-sm rounded-2xl font-semibold">Contact Church</button>
+          <button type="button" onclick="window.fakeAction('Directions to {{NAME_JS}}', '{{ADDRESS_JS}}', { maps: true })" class="mt-4 w-full py-2 text-sm border rounded-2xl hover:bg-slate-50 font-semibold">Get Directions</button>
+          <button type="button" onclick="window.fakeAction('Contact {{NAME_JS}}', 'Email or call {{NAME_JS}} using the contact details above.')" class="mt-2 w-full py-2 bg-indigo-900 text-white text-sm rounded-2xl font-semibold">Contact Church</button>
         </div>
 
         <div class="bg-white border p-5 rounded-3xl text-sm">
@@ -198,7 +198,10 @@ if (existingIndex >= 0) {
 fs.writeFileSync(DATA_FILE, JSON.stringify(churches, null, 2));
 
 // Generate HTML page
+const escJs = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
 let html = TEMPLATE
+  .replace(/\{\{NAME_JS\}\}/g, escJs(churchData.name))
+  .replace(/\{\{ADDRESS_JS\}\}/g, escJs(churchData.address))
   .replace(/\{\{NAME\}\}/g, churchData.name)
   .replace(/\{\{AREA\}\}/g, churchData.area)
   .replace(/\{\{CATEGORY\}\}/g, churchData.category)

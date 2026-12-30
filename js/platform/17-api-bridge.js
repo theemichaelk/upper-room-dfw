@@ -26,8 +26,15 @@
 
   P.loadApiConfig = function () {
     const saved = P.get('api_config', null);
-    if (saved) Object.assign(P.apiConfig, saved);
-    if (P.config?.api) Object.assign(P.apiConfig, P.config.api);
+    if (saved) {
+      const mergedEndpoints = { ...DEFAULT_ENDPOINTS, ...(P.apiConfig.endpoints || {}), ...(saved.endpoints || {}) };
+      Object.assign(P.apiConfig, saved, { endpoints: mergedEndpoints });
+    }
+    if (P.config?.api) {
+      const mergedEndpoints = { ...DEFAULT_ENDPOINTS, ...(P.apiConfig.endpoints || {}), ...(P.config.api.endpoints || {}) };
+      Object.assign(P.apiConfig, P.config.api, { endpoints: mergedEndpoints });
+    }
+    P.apiConfig.endpoints = { ...DEFAULT_ENDPOINTS, ...(P.apiConfig.endpoints || {}) };
     return P.apiConfig;
   };
 
@@ -92,8 +99,10 @@
       body: opts?.body ? JSON.stringify(opts.body) : undefined,
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'API ' + res.status);
+      const errBody = await res.json().catch(() => ({}));
+      const err = new Error(errBody.error || 'API ' + res.status);
+      err.status = res.status;
+      throw err;
     }
     return res.json();
   }
@@ -156,8 +165,9 @@
           : { method: method || 'GET' });
         source = 'remote';
       } catch (e) {
-        if (isProductionHost()) {
-          P.emit('api:error', { name, error: e.message });
+        // Never fall back to fake localStorage auth/writes when the live server responded with an HTTP error (e.g. 401/403/400)
+        if (isProductionHost() || typeof e.status === 'number') {
+          P.emit('api:error', { name, error: e.message, status: e.status });
           throw e;
         }
         P.emit('api:fallback', { name, error: e.message });

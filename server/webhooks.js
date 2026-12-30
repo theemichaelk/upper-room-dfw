@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { getStripe, isStripeEnabled } = require('./services/stripe');
 const { getEvents } = require('./services/events');
 
@@ -6,6 +7,9 @@ function handleStripeWebhook(db, req, res) {
 
   const sig = req.headers['stripe-signature'];
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret || !sig) {
+    return res.status(400).send('Webhook signature or secret missing');
+  }
   let event;
 
   try {
@@ -24,8 +28,15 @@ function handleStripeWebhook(db, req, res) {
       const clientId = session.metadata?.clientId;
       const plan = (session.metadata?.plan || 'standard').toLowerCase();
       if (clientId) {
+        // Idempotency: ignore duplicate Stripe webhook deliveries for the same checkout session
+        const existingOrder = session.id
+          ? db.prepare('SELECT id FROM orders WHERE ref = ?').get(session.id)
+          : null;
+        if (existingOrder) break;
+
         const amount = plan === 'premium' ? 79 : 29;
-        const orderId = require('crypto').randomUUID();
+        const orderId = crypto.randomUUID();
+        const invoiceId = 'INV-' + Date.now() + '-' + crypto.randomUUID().slice(0, 6);
         db.prepare('UPDATE clients SET is_paid = 1, package = ?, stripe_customer_id = ?, stripe_subscription_id = ?, subscription_status = ? WHERE id = ?').run(
           plan.charAt(0).toUpperCase() + plan.slice(1),
           session.customer,
@@ -38,11 +49,11 @@ function handleStripeWebhook(db, req, res) {
           orderId, clientId, client?.email, 'stripe', amount, plan, 'success', session.id, now
         );
         db.prepare('INSERT INTO invoices (id, order_id, client_id, amount, plan, gateway, status, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
-          'INV-' + Date.now(), orderId, clientId, amount, plan, 'stripe', 'paid', now
+          invoiceId, orderId, clientId, amount, plan, 'stripe', 'paid', now
         );
         if (client?.listing_id) {
-          db.prepare('UPDATE listings SET featured = 1, sticky = ?, level = ?, status = ? WHERE id = ?').run(
-            plan === 'premium' ? 1 : 0, plan, 'live', client.listing_id
+          db.prepare('UPDATE listings SET featured = ?, sticky = ?, level = ?, status = ? WHERE id = ?').run(
+            plan === 'premium' ? 1 : 0, plan === 'premium' ? 1 : 0, plan, 'live', client.listing_id
           );
         }
         if (client?.email) {
@@ -61,7 +72,15 @@ function handleStripeWebhook(db, req, res) {
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted': {
       const sub = event.data.object;
-      const clientId = sub.metadata?.clientId;
+      let clientId = sub.metadata?.clientId;
+      if (!clientId && sub.id) {
+        const bySub = db.prepare('SELECT id FROM clients WHERE stripe_subscription_id = ?').get(sub.id);
+        clientId = bySub?.id;
+      }
+      if (!clientId && sub.customer) {
+        const byCust = db.prepare('SELECT id FROM clients WHERE stripe_customer_id = ?').get(sub.customer);
+        clientId = byCust?.id;
+      }
       if (clientId) {
         const active = sub.status === 'active' || sub.status === 'trialing';
         db.prepare('UPDATE clients SET subscription_status = ?, is_paid = ? WHERE id = ?').run(

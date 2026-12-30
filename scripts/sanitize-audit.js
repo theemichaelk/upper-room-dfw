@@ -21,7 +21,7 @@ const COLLISION_PRONE = [
 function walkFiles(dir, ext, list = []) {
   if (!fs.existsSync(dir)) return list;
   for (const name of fs.readdirSync(dir)) {
-    if (name === 'node_modules' || name.startsWith('.')) continue;
+    if (name === 'node_modules' || name === 'upperroom-dfw-mobile' || name.startsWith('.')) continue;
     const full = path.join(dir, name);
     const stat = fs.statSync(full);
     if (stat.isDirectory()) walkFiles(full, ext, list);

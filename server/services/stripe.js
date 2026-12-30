@@ -77,7 +77,7 @@ async function createCheckoutSession({ client, plan, successUrl, cancelUrl, coup
     cancel_url: cancelUrl,
     metadata: { clientId: client.id, plan: (plan || 'standard').toLowerCase() },
     subscription_data: {
-      trial_period_days: client.is_paid ? undefined : 14,
+      trial_period_days: client.is_paid ? undefined : 30,
       metadata: { clientId: client.id },
     },
   };

@@ -8,11 +8,12 @@ const root = path.join(__dirname, '..');
 function killPort(port) {
   try {
     if (process.platform === 'win32') {
-      const out = execSync(`netstat -ano | findstr :${port}`, { encoding: 'utf8' });
+      const out = execSync('netstat -ano -p tcp', { encoding: 'utf8' });
       const pids = new Set();
-      out.split('\n').forEach((line) => {
-        const m = line.trim().match(/LISTENING\s+(\d+)/);
-        if (m) pids.add(m[1]);
+      const portRe = new RegExp(`:${port}\\s+\\S+\\s+LISTENING\\s+(\\d+)`);
+      out.split(/\r?\n/).forEach((line) => {
+        const m = line.trim().match(portRe);
+        if (m && m[1] !== '0') pids.add(m[1]);
       });
       pids.forEach((pid) => {
         try { execSync(`taskkill /PID ${pid} /F`); } catch { /* ignore */ }
@@ -24,10 +25,9 @@ function killPort(port) {
 }
 
 killPort(PORT);
-const child = spawn('node', ['server/index.js'], {
+const child = spawn(process.execPath, ['server/index.js'], {
   cwd: root,
   stdio: 'inherit',
-  shell: true,
   env: { ...process.env, PORT: String(PORT) },
 });
 child.on('exit', (code) => process.exit(code ?? 0));

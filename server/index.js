@@ -1,6 +1,23 @@
-require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
-const express = require('express');
 const path = require('path');
+const fs = require('fs');
+const ROOT_ENV = path.join(__dirname, '..');
+// Base secrets / production-oriented .env
+require('dotenv').config({ path: path.join(ROOT_ENV, '.env') });
+// Local Floci overrides — only when NOT on Amplify/Lambda (zero-touch local S3)
+const onAmplify = !!(
+  process.env.AWS_EXECUTION_ENV ||
+  process.env.AWS_LAMBDA_FUNCTION_NAME ||
+  process.env.AWS_APP_ID ||
+  process.env.AMPLIFY_HOSTING
+);
+const flociEnvPath = path.join(ROOT_ENV, '.env.floci');
+if (!onAmplify && fs.existsSync(flociEnvPath) && process.env.USE_FLOCI !== '0') {
+  require('dotenv').config({ path: flociEnvPath, override: true });
+  if (process.env.AWS_ENDPOINT_URL) {
+    console.log('[floci] Local S3 →', process.env.AWS_ENDPOINT_URL, 'bucket', process.env.DB_BACKUP_BUCKET || process.env.MEDIA_BUCKET || '(unset)');
+  }
+}
+const express = require('express');
 const cors = require('cors');
 const { initDb, DB_PATH } = require('./db');
 const { seedIfNeeded, syncListingsFromJson } = require('./seed');
@@ -13,11 +30,12 @@ const { getRedirects } = require('./services/duplicate-pages');
 const { handleStripeWebhook } = require('./webhooks');
 const { restoreDbIfNeeded, scheduleBackup, wrapDbForAutoBackup } = require('./db-persist');
 const { securityHeaders, assertProductionSecrets } = require('./middleware/security');
-const { authLimiter, formLimiter, apiLimiter } = require('./middleware/rate-limit');
+const { compressionMiddleware } = require('./middleware/compress');
+const { authLimiter, formLimiter, apiLimiter, ocrLimiter } = require('./middleware/rate-limit');
 const { initEvents } = require('./services/events');
 
 const PORT = parseInt(process.env.PORT || '8000', 10);
-const ROOT = path.join(__dirname, '..');
+const ROOT = ROOT_ENV;
 
 async function bootstrap() {
   assertProductionSecrets();
@@ -39,10 +57,26 @@ async function bootstrap() {
   ensureDnsSites(db).catch((err) => console.warn('DNS seed:', err.message));
   scheduleBackup(DB_PATH);
   initEvents(db);
+  try {
+    const { startBlogDripScheduler } = require('./services/blog-drip');
+    startBlogDripScheduler({ rootDir: ROOT });
+  } catch (err) {
+    console.warn('[blog-drip] scheduler init skipped:', err.message);
+  }
+  try {
+    const { pruneOldScans } = require('./services/ocr-engine');
+    const pruned = pruneOldScans(db, 90);
+    if (pruned > 0) console.log(`[ocr] Pruned ${pruned} expired scan record(s) (>90d)`);
+    const ocrRetentionTimer = setInterval(() => pruneOldScans(db, 90), 24 * 60 * 60 * 1000);
+    if (typeof ocrRetentionTimer.unref === 'function') ocrRetentionTimer.unref();
+  } catch (err) {
+    console.warn('[ocr] retention init skipped:', err.message);
+  }
 
   const app = express();
   app.set('trust proxy', 1);
   app.use(securityHeaders);
+  app.use(compressionMiddleware);
 
   const ALLOWED_ORIGINS = [
     process.env.APP_URL,
@@ -50,6 +84,7 @@ async function bootstrap() {
     'https://www.upperroomdfw.com',
     'https://quantumpages.ai',
     'https://www.quantumpages.ai',
+    'https://d2rr9mzmpcgrha.cloudfront.net',
     'https://d4lzb9pq4mfuf.cloudfront.net',
     'https://main.dbtc2f3y8pyam.amplifyapp.com',
     'https://dbtc2f3y8pyam.amplifyapp.com',
@@ -76,17 +111,45 @@ async function bootstrap() {
     handleStripeWebhook(db, req, res);
   });
 
+  app.use('/api/ocr/scan', express.json({ limit: '12mb' }));
   app.use(express.json({ limit: '2mb' }));
+  app.use('/api', (req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
   app.use('/api', apiLimiter);
 
-  const api = createRouter(db, { authLimiter, formLimiter });
+  const api = createRouter(db, { authLimiter, formLimiter, ocrLimiter });
   app.use('/api', api);
 
   app.use(createRedirectMiddleware(() => getRedirects(db, ROOT)));
 
+  app.use('/.well-known', express.static(path.join(ROOT, '.well-known'), {
+    etag: true,
+    lastModified: true,
+    setHeaders(res) {
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+    },
+  }));
+
   app.use(express.static(ROOT, {
     index: 'index.html',
     extensions: ['html'],
+    etag: true,
+    lastModified: true,
+    setHeaders(res, filePath) {
+      if (/\.(png|jpe?g|webp|gif|svg|ico|woff2?|mp4|webm)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+      } else if (/\.(css|js)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+      } else if (/\.html$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+        if (/(admin|member-dashboard|billing-hub|csv-import|messages)\.html$/i.test(filePath)) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+      }
+    },
   }));
 
   app.get('*', (req, res, next) => {
@@ -108,6 +171,17 @@ async function bootstrap() {
       return res.status(404).sendFile(notFoundPage);
     }
     res.status(404).send('Not found');
+  });
+
+  // Global error handler — ensures CORS & async errors return clean responses instead of HTML stack traces
+  app.use((err, req, res, _next) => {
+    const isCors = /CORS blocked/i.test(err?.message || '');
+    const status = err?.status || err?.statusCode || (isCors ? 403 : 500);
+    if (!isCors) console.error('[server error]', req.method, req.path, err?.message || err);
+    if (req.path.startsWith('/api') || req.headers.accept?.includes('application/json')) {
+      return res.status(status).json({ ok: false, error: err?.message || 'Internal server error' });
+    }
+    res.status(status).send(isCors ? 'Origin not allowed' : 'Internal server error');
   });
 
   const server = app.listen(PORT, () => {

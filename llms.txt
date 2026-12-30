@@ -1,0 +1,31 @@
+# Upper Room DFW
+
+> Upper Room DFW is a verified Dallas–Fort Worth church directory, Ask US grounded faith concierge, and church growth SaaS serving families and congregations across 20+ North Texas cities.
+
+## Core Pages
+- [Home](https://upperroomdfw.com/): Interactive 3D DFW skyline showcase, Ask US concierge, featured churches, and DFW faith guides.
+- [Directory](https://upperroomdfw.com/directory.html): Searchable directory and interactive map of 89+ verified DFW churches with semantic search and plain-English Ask US matching.
+- [Features](https://upperroomdfw.com/features.html): Subscription-tailored capabilities for families and partner churches.
+- [Pricing](https://upperroomdfw.com/pricing.html): Free for Families ($0 Forever), Standard for Churches ($29/mo with 30-day free trial), and Premium for Churches ($79/mo with 30-day free trial).
+- [Blog & DFW Faith Insights](https://upperroomdfw.com/blog.html): 93+ local guides for North Texas families and pastors.
+- [Register Church](https://upperroomdfw.com/register.html): Claim or register a DFW church profile with instant trial activation.
+- [About](https://upperroomdfw.com/about.html): Mission, verification standards, and North Texas community impact.
+- [Training](https://upperroomdfw.com/training.html): Pastor onboarding, local SEO playbooks, and Premium training calls.
+- [Contact](https://upperroomdfw.com/contact.html): Direct inquiries and priority church support.
+
+## Antigravity CLI, Official CLI & Automation Endpoints
+- [Full LLM & CLI Reference](https://upperroomdfw.com/llms-full.txt): Complete structured documentation of Antigravity CLI (`agy`), `urdfw` CLI commands, REST APIs, plans, and webhook events.
+- [Antigravity CLI & urdfw Manifest](https://upperroomdfw.com/api/cli): Primary agent CLI (`agy -p --output-format json`) + zero-dependency `urdfw` CLI (`cli/urdfw.js`, 18 commands, `--json` output on every command).
+- [Upper Room DFW AI Studio](https://upperroomdfw.com/api/ai-studio/status): Multi-provider Antigravity CLI / Gemini 4 / Nano Banana / OpenRouter / Fal AI Studio for Notebook Infographics, 2-Host Audio Overviews, Visual Flyers, and Outreach Packs.
+- [OpenAPI 3.1 Specification](https://upperroomdfw.com/api/openapi.json): Machine-readable REST schema for ChatGPT Actions, Gemini Function Calling, n8n, Make, and Zapier.
+- [AI Plugin Manifest](https://upperroomdfw.com/.well-known/ai-plugin.json): Standard agent discovery manifest.
+- [Automation Catalog](https://upperroomdfw.com/api/automation/catalog): Supported HMAC-SHA256 webhook events, CLI commands, and header signatures.
+
+## Public API Quick Reference
+- `GET /api/health` — Service health & readiness
+- `GET /api/stats/public` — Live verified church counts, cities, and events
+- `GET /api/listings` — Verified DFW church listings
+- `GET /api/listings/semantic-search?q=...&area=...` — Semantic & keyword DFW church search
+- `POST /api/platform/ask` — Grounded Ask US natural-language concierge (`{"question": "..."}`)
+- `GET /api/events` — Upcoming verified DFW worship nights, youth events, and outreach
+- `POST /api/integrations/subscribe` — Subscribe to DFW church & event alerts

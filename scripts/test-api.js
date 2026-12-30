@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const http = require('http');
 const https = require('https');
 
@@ -90,6 +91,17 @@ async function main() {
       password: adminPass,
     });
     check('admin login (theesaintmichael)', admin2.status === 200 && admin2.body?.token);
+
+    // Clean up the temporary API Test Church record so repeated test runs never pollute SQLite
+    const adminToken = admin.body?.token;
+    const testClientId = me.body?.client?.id;
+    const testListingId = reg.body?.listing?.id || me.body?.client?.listingId;
+    if (adminToken && testListingId) {
+      await request('DELETE', `/api/listings/${encodeURIComponent(testListingId)}`, null, adminToken).catch(() => {});
+    }
+    if (adminToken && testClientId) {
+      await request('DELETE', `/api/clients/${encodeURIComponent(testClientId)}`, null, adminToken).catch(() => {});
+    }
   }
 
   console.log('\n--- API RESULT ---');
