@@ -82,23 +82,23 @@
                 <div class="grid sm:grid-cols-3 gap-2">
                   <div class="sm:col-span-2">
                     <label class="block text-[11px] font-medium text-slate-600 mb-1">Search Query</label>
-                    <input name="query" required value="non-denominational churches in Plano, TX" class="w-full border rounded-xl px-3 py-1.5 bg-white">
+                    <input name="query" required value="non-denominational churches in Plano, TX" class="w-full border rounded-xl px-3 py-1.5 bg-white" aria-label="query">
                   </div>
                   <div>
                     <label class="block text-[11px] font-medium text-slate-600 mb-1">Primary City</label>
-                    <input name="city" value="Plano" class="w-full border rounded-xl px-3 py-1.5 bg-white">
+                    <input name="city" value="Plano" class="w-full border rounded-xl px-3 py-1.5 bg-white" aria-label="city">
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-4">
                   <label class="inline-flex items-center gap-1.5">Depth
-                    <select name="depth" class="border rounded-lg px-2 py-1 bg-white">
+                    <select name="depth" class="border rounded-lg px-2 py-1 bg-white" aria-label="depth">
                       <option value="1" selected>1 (Fast Sample)</option>
                       <option value="2">2 (Normal City)</option>
                       <option value="3">3 (Deep Grid)</option>
                     </select>
                   </label>
                   <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                    <input type="checkbox" name="extractEmails"> Extract church office emails
+                    <input type="checkbox" name="extractEmails" aria-label="extractEmails"> Extract church office emails
                   </label>
                   <button type="submit" class="ml-auto px-4 py-1.5 rounded-xl bg-[#0369a1] text-white font-semibold hover:bg-sky-800">
                     <i class="fa-solid fa-satellite-dish mr-1" aria-hidden="true"></i>Start Discovery
@@ -109,10 +109,10 @@
               <form id="urdfw-disc-import-form" class="border rounded-2xl p-4 bg-slate-50/70 space-y-3 text-xs">
                 <div class="font-semibold text-sm text-slate-800">2. Import &amp; Deduplicate CSV / JSONL / JSON</div>
                 <div class="grid sm:grid-cols-2 gap-2">
-                  <input name="query" placeholder="Batch label (e.g. Frisco Church List)" value="DFW Church Batch Import" class="border rounded-xl px-3 py-1.5 bg-white">
-                  <input name="city" placeholder="Default DFW City" value="Dallas" class="border rounded-xl px-3 py-1.5 bg-white">
+                  <input name="query" placeholder="Batch label (e.g. Frisco Church List)" value="DFW Church Batch Import" class="border rounded-xl px-3 py-1.5 bg-white" aria-label="Batch label (e.g. Frisco Church List)">
+                  <input name="city" placeholder="Default DFW City" value="Dallas" class="border rounded-xl px-3 py-1.5 bg-white" aria-label="Default DFW City">
                 </div>
-                <textarea name="rawText" rows="3" required placeholder='Paste CSV (title,address,phone,website,emails) or JSONL rows ({"title":"Grace Church","address":"123 Main St, Plano, TX","phone":"(972) 555-0100"})…' class="w-full border rounded-xl px-3 py-2 bg-white font-mono text-[11px]"></textarea>
+                <textarea name="rawText" rows="3" required placeholder='Paste CSV (title,address,phone,website,emails) or JSONL rows ({"title":"Grace Church","address":"123 Main St, Plano, TX","phone":"(972) 555-0100"})…' class="w-full border rounded-xl px-3 py-2 bg-white font-mono text-[11px]" aria-label="Paste CSV (title,address,phone,website,emails) or JSONL rows ({"></textarea>
                 <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white font-semibold">
                   <i class="fa-solid fa-file-import mr-1" aria-hidden="true"></i>Stage &amp; Deduplicate
                 </button>

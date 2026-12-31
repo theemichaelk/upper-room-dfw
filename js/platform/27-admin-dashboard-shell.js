@@ -1182,16 +1182,30 @@
         const validId = TAB_LABELS[id] ? id : 'overview';
         const crumb = document.getElementById('shell-breadcrumb-current');
         if (crumb) crumb.textContent = TAB_LABELS[validId] || validId;
+        let activeMainBtn = null;
         document.querySelectorAll('#admin-sidebar-nav [data-admin-tab]').forEach((btn) => {
-          if (btn.dataset.adminTab === validId) btn.setAttribute('aria-current', 'page');
-          else btn.removeAttribute('aria-current');
+          const isCur = btn.dataset.adminTab === validId;
+          if (isCur) {
+            btn.setAttribute('aria-current', 'page');
+            if (!btn.closest('#shell-recent-group')) activeMainBtn = btn;
+          } else {
+            btn.removeAttribute('aria-current');
+          }
         });
+        if (activeMainBtn && typeof activeMainBtn.scrollIntoView === 'function') {
+          activeMainBtn.scrollIntoView({ block: 'nearest' });
+        }
         if (!opts?.fromHash && location.hash !== '#tab=' + validId) {
           try { history.replaceState(null, '', '#tab=' + validId); } catch { /* ignore */ }
         }
         const legacyStats = document.getElementById('admin-quick-stats');
         if (legacyStats) legacyStats.classList.toggle('hidden', validId === 'overview');
         P._recordAdminRecentTab?.(validId);
+        if (!opts?.preserveScroll && window.scrollY > 0) {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+        const bodyScroll = document.querySelector('#admin-app .shell-body-scroll');
+        if (bodyScroll && !opts?.preserveScroll) bodyScroll.scrollTop = 0;
         return origShow(validId);
       };
     }

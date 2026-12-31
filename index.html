@@ -262,7 +262,7 @@
           <a href="member-dashboard.html" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-2xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap">Church Login</a>
           <a href="register.html?plan=Standard" class="hidden sm:inline-flex items-center px-4 py-2 rounded-2xl border border-[#0369a1] text-[#0369a1] hover:bg-sky-50 text-sm font-semibold transition-colors whitespace-nowrap">Register Church</a>
           <button type="button" onclick="window.showSavedChurches ? window.showSavedChurches() : window.location.href='directory.html?saved=true'" class="inline-flex items-center gap-x-1.5 px-3 sm:px-3.5 py-2 rounded-2xl bg-[#0369a1] text-white text-xs sm:text-sm font-semibold hover:bg-sky-800 transition-colors whitespace-nowrap shrink-0"><i class="fa-solid fa-bookmark text-xs" aria-hidden="true"></i><span>Saved <span id="saved-count" class="bg-white/20 px-1.5 py-0.5 rounded text-xs">0</span></span></button>
-          <button id="mobile-hamburger" class="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 shrink-0" aria-label="Toggle Menu"><i class="fa-solid fa-bars text-lg" aria-hidden="true"></i></button>
+          <button type="button" id="mobile-hamburger" class="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 shrink-0" aria-label="Toggle Menu"><i class="fa-solid fa-bars text-lg" aria-hidden="true"></i></button>
         </div>
       </div>
     </div>
@@ -761,7 +761,7 @@
         <h2 class="text-4xl font-semibold tracking-tighter">Find Your Church</h2>
         <p class="text-slate-600">Intelligently filtered. <span data-stat="directory-count">89 verified options</span>. Updated daily.</p>
       </div>
-      <button onclick="exportHomeDirectory()" class="px-4 py-2 text-sm font-semibold border rounded-2xl flex items-center gap-x-2 hover:bg-white">Export CSV</button>
+      <button type="button" onclick="exportHomeDirectory()" class="px-4 py-2 text-sm font-semibold border rounded-2xl flex items-center gap-x-2 hover:bg-white">Export CSV</button>
     </div>
     <div class="flex flex-col md:flex-row gap-4 mb-6">
       <div class="flex-1">

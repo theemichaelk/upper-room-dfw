@@ -141,8 +141,8 @@
               </div>
             ` : ''}
             <form id="urdfw-create-apikey-form" class="flex flex-wrap gap-2 mb-4 text-xs">
-              <input name="name" placeholder="Key name (e.g. n8n Production)" required class="flex-1 min-w-[160px] border rounded-xl px-3 py-2">
-              <select name="scopes" class="border rounded-xl px-2.5 py-2 bg-white">
+              <input name="name" placeholder="Key name (e.g. n8n Production)" required class="flex-1 min-w-[160px] border rounded-xl px-3 py-2" aria-label="Key name (e.g. n8n Production)">
+              <select name="scopes" class="border rounded-xl px-2.5 py-2 bg-white" aria-label="scopes">
                 <option value="read,cli,automation,admin">Full Admin + CLI + Automation</option>
                 <option value="read,cli,automation">CLI + Automation</option>
                 <option value="read,cli">Read + Public CLI</option>
@@ -181,11 +181,11 @@
             ` : ''}
             <form id="urdfw-create-auto-hook" class="space-y-2 mb-4 text-xs">
               <div class="grid sm:grid-cols-2 gap-2">
-                <input name="name" placeholder="Label (e.g. Zapier New Church)" required class="border rounded-xl px-3 py-2">
-                <input name="url" type="url" placeholder="https://hooks.zapier.com/..." required class="border rounded-xl px-3 py-2">
+                <input name="name" placeholder="Label (e.g. Zapier New Church)" required class="border rounded-xl px-3 py-2" aria-label="Label (e.g. Zapier New Church)">
+                <input name="url" type="url" placeholder="https://hooks.zapier.com/..." required class="border rounded-xl px-3 py-2" aria-label="https://hooks.zapier.com/...">
               </div>
               <div class="flex flex-wrap gap-2 items-center justify-between">
-                <select name="event" class="border rounded-xl px-2.5 py-1.5 bg-white">
+                <select name="event" class="border rounded-xl px-2.5 py-1.5 bg-white" aria-label="event">
                   <option value="*">All Events (*)</option>
                   ${availableEvents.map((ev) => `<option value="${esc(ev)}">${esc(ev)}</option>`).join('')}
                 </select>

@@ -61,7 +61,16 @@ assert(memberHtml.includes('id="client-login-error"') && memberHtml.includes('id
 assert(memberHtml.includes('for="client-email"') && memberHtml.includes('for="l-name"') && memberHtml.includes('for="payment-method"'), 'member-dashboard.html form labels must have explicit for="..." attributes');
 assert(memberJs.includes('member-step-btn') && memberPortalJs.includes('member-metric-btn'), 'Member overview onboarding steps & quick stats must be interactive buttons');
 assert(adminHtml.includes('id="shell-refresh-btn"') && adminHtml.includes('id="shell-shortcuts-modal"') && adminHtml.includes('id="shell-recent-tabs"'), 'admin.html missing 10x refresh button, shortcuts modal, or recent tabs');
-assert(adminShellJs.includes('shell-kpi-jump') && adminShellJs.includes('_recordAdminRecentTab'), 'admin shell missing clickable KPI cards or recent-tabs tracker');
+assert(adminShellJs.includes('shell-kpi-jump') && adminShellJs.includes('_recordAdminRecentTab') && adminShellJs.includes("window.scrollTo({ top: 0"), 'admin shell missing clickable KPI cards, recent-tabs tracker, or scroll-to-top on tab switch');
+assert(!dashboardsJs.includes('JSON.stringify(c)'), '16-dashboards.js must render formatted campaign pills, never raw JSON.stringify(c)');
+assert(dashboardsJs.includes('admin-analytics-export') && dashboardsJs.includes('Open Public Claim Wizard'), '16-dashboards.js missing Analytics toolbar or rich Claims/Reviews empty states');
+assert(read('js/platform/18-portal.js').includes('portal-stat-btn'), '18-portal.js admin quick-stats cards must be clickable jump buttons');
+assert(read('js/analytics-live.js').includes('Optimize My Listing'), 'analytics-live.js must render actionable empty state when 14-day leads are empty');
+assert(memberHtml.includes('id="member-shortcuts-modal"') && memberJs.includes('member-shortcuts-btn'), 'Member portal missing keyboard shortcuts modal');
+for (const legal of ['privacy-policy.html', 'terms-of-service.html']) {
+  const h1s = (read(legal).match(/<h1\b/gi) || []).length;
+  assert(h1s === 1, `${legal} must have exactly 1 <h1> (found ${h1s})`);
+}
 
 // Zero Font Awesome Pro-only icons across portal & key public pages
 const proIconRe = /\b(fa-sparkles|fa-check-shield|fa-shield-check|fa-wand-sparkles|fa-radar)\b/;

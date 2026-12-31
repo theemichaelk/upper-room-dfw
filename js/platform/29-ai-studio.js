@@ -112,12 +112,12 @@
           ` : `
           <div>
             <label class="block text-[11px] font-medium text-slate-600 mb-1">${isAdmin ? 'Platform API Key' : 'Your Optional BYOK API Key'}</label>
-            <input name="apiKey" type="password" autocomplete="off" placeholder="${p.apiKeySet ? `Saved (${esc(p.apiKeyMasked)}) — enter new to replace` : m.placeholder}" class="w-full border rounded-xl px-3 py-1.5 text-xs font-mono">
+            <input name="apiKey" type="password" autocomplete="off" placeholder="${p.apiKeySet ? `Saved (${esc(p.apiKeyMasked)}) — enter new to replace` : m.placeholder}" class="w-full border rounded-xl px-3 py-1.5 text-xs font-mono" aria-label="apiKey">
           </div>`}
           ${isAdmin && textModels.length ? `
             <div>
               <label class="block text-[11px] font-medium text-slate-600 mb-1">Default Text / Reasoning Model</label>
-              <select name="model" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white">
+              <select name="model" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white" aria-label="model">
                 ${textModels.map((mod) => `<option value="${esc(mod.id)}" ${p.model === mod.id ? 'selected' : ''}>${esc(mod.label)}</option>`).join('')}
               </select>
             </div>
@@ -125,7 +125,7 @@
           ${isAdmin && imgModels.length ? `
             <div>
               <label class="block text-[11px] font-medium text-slate-600 mb-1">Default Image Model</label>
-              <select name="imageModel" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white">
+              <select name="imageModel" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white" aria-label="imageModel">
                 ${imgModels.map((mod) => `<option value="${esc(mod.id)}" ${p.imageModel === mod.id ? 'selected' : ''}>${esc(mod.label)}</option>`).join('')}
               </select>
             </div>
@@ -133,7 +133,7 @@
           ${isAdmin && audModels.length ? `
             <div>
               <label class="block text-[11px] font-medium text-slate-600 mb-1">Default Audio / TTS Model</label>
-              <select name="audioModel" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white">
+              <select name="audioModel" class="w-full border rounded-xl px-2.5 py-1.5 text-xs bg-white" aria-label="audioModel">
                 ${audModels.map((mod) => `<option value="${esc(mod.id)}" ${p.audioModel === mod.id ? 'selected' : ''}>${esc(mod.label)}</option>`).join('')}
               </select>
             </div>
@@ -192,19 +192,19 @@
           <form id="urdfw-infographic-form" class="grid md:grid-cols-2 gap-3 text-xs">
             <div>
               <label class="block font-medium text-slate-600 mb-1">Infographic Topic / Headline</label>
-              <input name="topic" required value="Finding a Family-Friendly Church in Dallas–Fort Worth" class="w-full border rounded-xl px-3 py-2">
+              <input name="topic" required value="Finding a Family-Friendly Church in Dallas–Fort Worth" class="w-full border rounded-xl px-3 py-2" aria-label="topic">
             </div>
             <div>
               <label class="block font-medium text-slate-600 mb-1">Optional Church Slug (grounds in live profile)</label>
-              <input name="churchSlug" value="${esc(defaultSlug)}" placeholder="e.g. the-grove-community-church" class="w-full border rounded-xl px-3 py-2">
+              <input name="churchSlug" value="${esc(defaultSlug)}" placeholder="e.g. the-grove-community-church" class="w-full border rounded-xl px-3 py-2" aria-label="e.g. the grove community church">
             </div>
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-1">Notebook Source Notes / Sermon Outline / Ministry Facts (optional)</label>
-              <textarea name="sourceText" rows="3" placeholder="Paste church facts, sermon notes, event highlights, or DFW community stats to turn into a crisp Notebook-style infographic…" class="w-full border rounded-xl px-3 py-2"></textarea>
+              <textarea name="sourceText" rows="3" placeholder="Paste church facts, sermon notes, event highlights, or DFW community stats to turn into a crisp Notebook-style infographic…" class="w-full border rounded-xl px-3 py-2" aria-label="Paste church facts, sermon notes, event highlights, or DFW community stats to turn into a crisp Notebook style infographic…"></textarea>
             </div>
             <div>
               <label class="block font-medium text-slate-600 mb-1">Visual Theme</label>
-              <select name="theme" class="w-full border rounded-xl px-3 py-2 bg-white">
+              <select name="theme" class="w-full border rounded-xl px-3 py-2 bg-white" aria-label="theme">
                 <option value="royal-sky">Royal Sky &amp; Gold (Dark Modern)</option>
                 <option value="warm-gold">Warm Cathedral Gold</option>
                 <option value="clean-editorial">Clean Editorial (Print-Ready Light)</option>
@@ -212,7 +212,7 @@
             </div>
             <div class="flex flex-col justify-end gap-2">
               <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                <input type="checkbox" name="includeVisualArtwork" class="rounded">
+                <input type="checkbox" name="includeVisualArtwork" class="rounded" aria-label="includeVisualArtwork">
                 Also generate AI hero poster artwork (Nano Banana / Fal FLUX)
               </label>
               <button type="submit" ${access.canInfographic ? '' : 'disabled'} class="px-4 py-2 rounded-xl bg-[#0369a1] text-white font-semibold disabled:opacity-50">
@@ -228,22 +228,22 @@
           <form id="urdfw-audio-form" class="grid md:grid-cols-2 gap-3 text-xs">
             <div>
               <label class="block font-medium text-slate-600 mb-1">Audio Overview Episode Topic</label>
-              <input name="topic" required value="Exploring Verified North Texas Churches on Upper Room DFW" class="w-full border rounded-xl px-3 py-2">
+              <input name="topic" required value="Exploring Verified North Texas Churches on Upper Room DFW" class="w-full border rounded-xl px-3 py-2" aria-label="topic">
             </div>
             <div>
               <label class="block font-medium text-slate-600 mb-1">Optional Church Slug</label>
-              <input name="churchSlug" value="${esc(defaultSlug)}" placeholder="e.g. the-grove-community-church" class="w-full border rounded-xl px-3 py-2">
+              <input name="churchSlug" value="${esc(defaultSlug)}" placeholder="e.g. the-grove-community-church" class="w-full border rounded-xl px-3 py-2" aria-label="e.g. the grove community church">
             </div>
             <div>
               <label class="block font-medium text-slate-600 mb-1">Host Voices</label>
               <div class="grid grid-cols-2 gap-2">
-                <input name="hostA" value="Sarah" class="border rounded-xl px-3 py-2">
-                <input name="hostB" value="David" class="border rounded-xl px-3 py-2">
+                <input name="hostA" value="Sarah" class="border rounded-xl px-3 py-2" aria-label="hostA">
+                <input name="hostB" value="David" class="border rounded-xl px-3 py-2" aria-label="hostB">
               </div>
             </div>
             <div>
               <label class="block font-medium text-slate-600 mb-1">Voice Synthesis Engine</label>
-              <select name="audioProvider" class="w-full border rounded-xl px-3 py-2 bg-white">
+              <select name="audioProvider" class="w-full border rounded-xl px-3 py-2 bg-white" aria-label="audioProvider">
                 <option value="auto">Auto (Fal Kokoro WAV → Gemini TTS fallback)</option>
                 <option value="fal">Fal AI Kokoro American English</option>
                 <option value="gemini">Gemini 3.8 Flash Lite TTS</option>
@@ -251,7 +251,7 @@
             </div>
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-1">Notebook Source Notes (sermon summary, announcement, or blog guide)</label>
-              <textarea name="sourceText" rows="3" placeholder="Paste sermon takeaways, visitor welcome details, or ministry news…" class="w-full border rounded-xl px-3 py-2"></textarea>
+              <textarea name="sourceText" rows="3" placeholder="Paste sermon takeaways, visitor welcome details, or ministry news…" class="w-full border rounded-xl px-3 py-2" aria-label="Paste sermon takeaways, visitor welcome details, or ministry news…"></textarea>
             </div>
             <div class="md:col-span-2">
               <button type="submit" ${access.canNotebookAudio ? '' : 'disabled'} class="px-4 py-2 rounded-xl bg-indigo-700 text-white font-semibold disabled:opacity-50">
@@ -267,11 +267,11 @@
           <form id="urdfw-visual-form" class="grid md:grid-cols-2 gap-3 text-xs">
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-1">Visual Description</label>
-              <input name="prompt" required value="Sunday morning community worship welcome banner overlooking Dallas Fort Worth golden sunrise" class="w-full border rounded-xl px-3 py-2">
+              <input name="prompt" required value="Sunday morning community worship welcome banner overlooking Dallas Fort Worth golden sunrise" class="w-full border rounded-xl px-3 py-2" aria-label="prompt">
             </div>
             <div>
               <label class="block font-medium text-slate-600 mb-1">Design Preset</label>
-              <select name="preset" class="w-full border rounded-xl px-3 py-2 bg-white">
+              <select name="preset" class="w-full border rounded-xl px-3 py-2 bg-white" aria-label="preset">
                 <option value="event-flyer">Church Event Flyer Backdrop</option>
                 <option value="sermon-slide">16:9 Sermon Title Slide</option>
                 <option value="social-card">Instagram / Facebook Welcome Card</option>
@@ -282,7 +282,7 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block font-medium text-slate-600 mb-1">Visual Engine</label>
-                <select name="provider" class="w-full border rounded-xl px-2.5 py-2 bg-white">
+                <select name="provider" class="w-full border rounded-xl px-2.5 py-2 bg-white" aria-label="provider">
                   <option value="auto">Auto (Fal FLUX → Nano Banana)</option>
                   <option value="fal">Fal AI FLUX.1 Schnell</option>
                   <option value="gemini">Gemini Nano Banana 3</option>
@@ -290,7 +290,7 @@
               </div>
               <div>
                 <label class="block font-medium text-slate-600 mb-1">Aspect Ratio</label>
-                <select name="aspectRatio" class="w-full border rounded-xl px-2.5 py-2 bg-white">
+                <select name="aspectRatio" class="w-full border rounded-xl px-2.5 py-2 bg-white" aria-label="aspectRatio">
                   <option value="16:9">16:9 Widescreen</option>
                   <option value="1:1">1:1 Square</option>
                   <option value="4:3">4:3 Flyer</option>
@@ -312,7 +312,7 @@
           <form id="urdfw-content-form" class="grid md:grid-cols-2 gap-3 text-xs">
             <div>
               <label class="block font-medium text-slate-600 mb-1">Studio Mode</label>
-              <select name="mode" class="w-full border rounded-xl px-3 py-2 bg-white">
+              <select name="mode" class="w-full border rounded-xl px-3 py-2 bg-white" aria-label="mode">
                 <option value="notebook-briefing">Notebook Study Guide, FAQs &amp; Visitor Briefing</option>
                 <option value="sermon-to-blog">Sermon Notes → Local DFW SEO Blog Draft</option>
                 <option value="outreach-campaign">Welcome Email + SMS + Social Outreach Kit</option>
@@ -322,18 +322,18 @@
             </div>
             <div>
               <label class="block font-medium text-slate-600 mb-1">Model (Antigravity CLI / Gemini / OpenRouter)</label>
-              <select name="modelChoice" class="w-full border rounded-xl px-3 py-2 bg-white">
+              <select name="modelChoice" class="w-full border rounded-xl px-3 py-2 bg-white" aria-label="modelChoice">
                 <option value="auto|">Auto Smart Router (Antigravity CLI → Gemini API → OpenRouter)</option>
                 ${textModelOptions.map((o) => `<option value="${esc(o.provider)}|${esc(o.id)}">${esc(o.label)}</option>`).join('')}
               </select>
             </div>
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-1">Topic / Goal</label>
-              <input name="topic" required value="Spring Youth & Family Outreach in Arlington and Dallas" class="w-full border rounded-xl px-3 py-2">
+              <input name="topic" required value="Spring Youth & Family Outreach in Arlington and Dallas" class="w-full border rounded-xl px-3 py-2" aria-label="topic">
             </div>
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-1">Source Notes (optional)</label>
-              <textarea name="sourceText" rows="3" placeholder="Paste sermon outline, church mission, or event details…" class="w-full border rounded-xl px-3 py-2"></textarea>
+              <textarea name="sourceText" rows="3" placeholder="Paste sermon outline, church mission, or event details…" class="w-full border rounded-xl px-3 py-2" aria-label="Paste sermon outline, church mission, or event details…"></textarea>
             </div>
             <div class="md:col-span-2">
               <button type="submit" ${access.canContentPack ? '' : 'disabled'} class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold disabled:opacity-50">
@@ -703,10 +703,10 @@
             </div>
             <form id="urdfw-ai-policy-form" class="mt-4 pt-4 border-t flex flex-wrap items-center gap-4 text-xs">
               <span class="font-semibold text-slate-700">Engine &amp; Client Access Policy:</span>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium text-emerald-800"><input type="checkbox" name="preferAntigravityCli" ${policy.preferAntigravityCli !== false ? 'checked' : ''}> Prefer Antigravity CLI Headless (Primary Local Engine)</label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="allowStandardStudio" ${policy.allowStandardStudio !== false ? 'checked' : ''}> Standard Churches ($29/mo)</label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="allowPremiumStudio" ${policy.allowPremiumStudio !== false ? 'checked' : ''}> Premium Churches ($79/mo + Audio)</label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="allowMemberByok" ${policy.allowMemberByok !== false ? 'checked' : ''}> Allow Church BYOK Keys</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium text-emerald-800"><input type="checkbox" name="preferAntigravityCli" ${policy.preferAntigravityCli !== false ? 'checked' : ''} aria-label="preferAntigravityCli"> Prefer Antigravity CLI Headless (Primary Local Engine)</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="allowStandardStudio" ${policy.allowStandardStudio !== false ? 'checked' : ''} aria-label="allowStandardStudio"> Standard Churches ($29/mo)</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="allowPremiumStudio" ${policy.allowPremiumStudio !== false ? 'checked' : ''} aria-label="allowPremiumStudio"> Premium Churches ($79/mo + Audio)</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="allowMemberByok" ${policy.allowMemberByok !== false ? 'checked' : ''} aria-label="allowMemberByok"> Allow Church BYOK Keys</label>
               <button type="submit" class="ml-auto px-3.5 py-1.5 rounded-xl bg-slate-900 text-white font-semibold">Save Policy</button>
             </form>
           </div>

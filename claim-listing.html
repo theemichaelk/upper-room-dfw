@@ -40,11 +40,11 @@
   <h1 class="text-2xl font-bold">Claim This Listing</h1>
   <p class="text-sm text-slate-600 mt-2">Verify ownership to manage your church profile.</p>
   <form id="claim-form" class="mt-6 space-y-3 bg-white border rounded-xl p-6">
-    <input name="name" required placeholder="Your name" class="w-full border rounded px-3 py-2">
-    <input name="email" type="email" required placeholder="Work email" class="w-full border rounded px-3 py-2">
-    <input name="phone" placeholder="Phone" class="w-full border rounded px-3 py-2">
-    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="paidClaim"> Paid claim ($19 — priority review)</label>
-    <select name="gateway" class="w-full border rounded px-3 py-2 text-sm"><option value="paypal">PayPal</option><option value="stripe">Stripe</option><option value="2checkout">2Checkout</option></select>
+    <input name="name" required placeholder="Your name" class="w-full border rounded px-3 py-2" aria-label="Your name">
+    <input name="email" type="email" required placeholder="Work email" class="w-full border rounded px-3 py-2" aria-label="Work email">
+    <input name="phone" placeholder="Phone" class="w-full border rounded px-3 py-2" aria-label="Phone">
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="paidClaim" aria-label="paidClaim"> Paid claim ($19 — priority review)</label>
+    <select name="gateway" class="w-full border rounded px-3 py-2 text-sm" aria-label="gateway"><option value="paypal">PayPal</option><option value="stripe">Stripe</option><option value="2checkout">2Checkout</option></select>
     <button type="submit" class="w-full py-2 bg-[#0369a1] text-white rounded-lg">Submit Claim</button>
   </form>
   <script src="js/platform/loader.js" defer></script>

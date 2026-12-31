@@ -178,8 +178,9 @@
         <div class="member-command-meta">
           <span id="status-pill" class="member-pill"></span>
           <span id="member-dash-api-status"></span>
-          <button type="button" id="member-theme-toggle" class="member-icon-btn" title="Toggle light or dark theme" aria-label="Toggle light or dark theme"><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
-          <button type="button" onclick="refreshDashboard()" class="member-icon-btn" title="Refresh" aria-label="Refresh dashboard"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i></button>
+          <button type="button" id="member-shortcuts-btn" class="member-icon-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><i class="fa-regular fa-keyboard" aria-hidden="true"></i></button>
+          <button type="button" id="member-theme-toggle" class="member-icon-btn" title="Toggle light or dark theme (t)" aria-label="Toggle light or dark theme"><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
+          <button type="button" onclick="refreshDashboard()" class="member-icon-btn" title="Refresh (r)" aria-label="Refresh dashboard"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i></button>
         </div>
       </header>
 
@@ -340,6 +341,23 @@
     </div>
   </div>
 
+    <div id="member-shortcuts-modal" class="member-shortcuts-modal hidden" role="dialog" aria-modal="true" aria-labelledby="member-shortcuts-title">
+      <div class="member-shortcuts-card">
+        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/70">
+          <h3 id="member-shortcuts-title" class="text-sm font-bold"><i class="fa-regular fa-keyboard text-sky-500 mr-1.5" aria-hidden="true"></i>Church Portal Shortcuts</h3>
+          <button type="button" id="member-shortcuts-close" class="member-icon-btn !w-7 !h-7" aria-label="Close shortcuts"><i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i></button>
+        </div>
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between py-1"><span>Quick-Jump Sidebar Menu</span><span><kbd class="member-kbd">Ctrl+K</kbd> or <kbd class="member-kbd">/</kbd></span></div>
+          <div class="flex justify-between py-1"><span>Collapse / Expand Sidebar</span><kbd class="member-kbd">[</kbd></div>
+          <div class="flex justify-between py-1"><span>Toggle Dark / Light Theme</span><kbd class="member-kbd">t</kbd></div>
+          <div class="flex justify-between py-1"><span>Refresh Dashboard</span><kbd class="member-kbd">r</kbd></div>
+          <div class="flex justify-between py-1"><span>Navigate Sidebar Tabs</span><span><kbd class="member-kbd">↑</kbd> / <kbd class="member-kbd">↓</kbd></span></div>
+          <div class="flex justify-between py-1"><span>Close Modals / Drawer</span><kbd class="member-kbd">Esc</kbd></div>
+          <div class="flex justify-between py-1"><span>Show / Hide Shortcuts</span><kbd class="member-kbd">?</kbd></div>
+        </div>
+      </div>
+    </div>
   </main>
   <footer class="member-footer">
     <div class="max-w-screen-2xl mx-auto px-4 pb-2 pt-3 text-center text-xs flex flex-wrap justify-center gap-x-3 gap-y-1 urdfw-footer-nav">

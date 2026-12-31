@@ -100,7 +100,7 @@
           <div class="grid md:grid-cols-2 gap-3">
             <div>
               <label for="urdfw-ocr-mode" class="block font-medium text-slate-700 mb-1">Workflow Mode</label>
-              <select id="urdfw-ocr-mode" name="mode" class="w-full min-h-[44px] border rounded-xl px-3 py-2 bg-white text-base sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600">
+              <select id="urdfw-ocr-mode" name="mode" class="w-full min-h-[44px] border rounded-xl px-3 py-2 bg-white text-base sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600" aria-label="mode">
                 <option value="event">Church Flyer → Editable Live Event</option>
                 <option value="bulletin">Bulletin / Sermon PDF → AI Studio Pack</option>
                 ${isAdmin ? '<option value="directory">Verification / Directory PDF → Staged Discovery</option>' : ''}
@@ -109,7 +109,7 @@
             </div>
             <div>
               <label for="urdfw-ocr-lang" class="block font-medium text-slate-700 mb-1">Document Language</label>
-              <select id="urdfw-ocr-lang" name="language" class="w-full min-h-[44px] border rounded-xl px-3 py-2 bg-white text-base sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600">
+              <select id="urdfw-ocr-lang" name="language" class="w-full min-h-[44px] border rounded-xl px-3 py-2 bg-white text-base sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600" aria-label="language">
                 <option value="auto">Auto-Detect (English / Español / Bilingual)</option>
                 <option value="en">English Primary</option>
                 <option value="es">Spanish Primary (Español)</option>
@@ -120,7 +120,7 @@
           <!-- Accessible Drag-and-Drop + Keyboard + Clipboard Paste Zone -->
           <div id="urdfw-ocr-dropzone" tabindex="0" role="button" aria-label="Upload or drop a JPG, PNG, WEBP, or PDF document up to 8 MB, or press Control V to paste a screenshot"
                class="relative border-2 border-dashed border-slate-300 hover:border-sky-500 focus-visible:border-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 rounded-2xl p-4 bg-white transition-colors cursor-pointer">
-            <input id="urdfw-ocr-file" name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="sr-only">
+            <input id="urdfw-ocr-file" name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="sr-only" aria-label="file">
             <div id="urdfw-ocr-drop-empty" class="flex flex-col sm:flex-row items-center justify-center gap-3 text-center sm:text-left py-2">
               <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
                 <i class="fa-solid fa-cloud-arrow-up text-lg" aria-hidden="true"></i>
@@ -144,7 +144,7 @@
 
           <div class="flex flex-wrap items-center justify-between gap-3">
             <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer min-h-[36px]">
-              <input type="checkbox" name="forceRescan" class="rounded">
+              <input type="checkbox" name="forceRescan" class="rounded" aria-label="forceRescan">
               Bypass instant duplicate cache (force fresh scan)
             </label>
             <button type="submit" id="urdfw-ocr-submit" ${allowed ? '' : 'disabled'} class="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0369a1] text-white font-semibold hover:bg-sky-800 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-sky-600">
@@ -298,29 +298,29 @@
           <form id="urdfw-ocr-event-edit" class="grid sm:grid-cols-2 gap-2.5 bg-white border rounded-xl p-3.5">
             <div>
               <label for="ocr-ev-title" class="block text-[11px] font-medium text-slate-600 mb-1">Event Title</label>
-              <input id="ocr-ev-title" name="title" value="${esc(s.title)}" required class="w-full min-h-[40px] border rounded-lg px-2.5 py-1.5 text-base sm:text-xs">
+              <input id="ocr-ev-title" name="title" value="${esc(s.title)}" required class="w-full min-h-[40px] border rounded-lg px-2.5 py-1.5 text-base sm:text-xs" aria-label="title">
             </div>
             <div>
               <label for="ocr-ev-church" class="block text-[11px] font-medium text-slate-600 mb-1">Host Church</label>
-              <input id="ocr-ev-church" name="churchName" value="${esc(s.churchName || client?.name || '')}" required class="w-full min-h-[40px] border rounded-lg px-2.5 py-1.5 text-base sm:text-xs">
+              <input id="ocr-ev-church" name="churchName" value="${esc(s.churchName || client?.name || '')}" required class="w-full min-h-[40px] border rounded-lg px-2.5 py-1.5 text-base sm:text-xs" aria-label="churchName">
             </div>
             <div>
               <label for="ocr-ev-area" class="block text-[11px] font-medium text-slate-600 mb-1">DFW City</label>
-              <input id="ocr-ev-area" name="area" value="${esc(s.area || client?.area || 'Dallas')}" required class="w-full min-h-[40px] border rounded-lg px-2.5 py-1.5 text-base sm:text-xs">
+              <input id="ocr-ev-area" name="area" value="${esc(s.area || client?.area || 'Dallas')}" required class="w-full min-h-[40px] border rounded-lg px-2.5 py-1.5 text-base sm:text-xs" aria-label="area">
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label for="ocr-ev-date" class="block text-[11px] font-medium text-slate-600 mb-1">Date</label>
-                <input id="ocr-ev-date" name="eventDate" type="date" value="${esc(s.eventDate)}" class="w-full min-h-[40px] border rounded-lg px-2 py-1.5 text-base sm:text-xs tabular-nums">
+                <input id="ocr-ev-date" name="eventDate" type="date" value="${esc(s.eventDate)}" class="w-full min-h-[40px] border rounded-lg px-2 py-1.5 text-base sm:text-xs tabular-nums" aria-label="eventDate">
               </div>
               <div>
                 <label for="ocr-ev-times" class="block text-[11px] font-medium text-slate-600 mb-1">Time</label>
-                <input id="ocr-ev-times" name="times" value="${esc(s.times)}" class="w-full min-h-[40px] border rounded-lg px-2 py-1.5 text-base sm:text-xs">
+                <input id="ocr-ev-times" name="times" value="${esc(s.times)}" class="w-full min-h-[40px] border rounded-lg px-2 py-1.5 text-base sm:text-xs" aria-label="times">
               </div>
             </div>
             <div class="sm:col-span-2">
               <label for="ocr-ev-desc" class="block text-[11px] font-medium text-slate-600 mb-1">Event Description</label>
-              <textarea id="ocr-ev-desc" name="description" rows="2" class="w-full border rounded-lg px-2.5 py-1.5 text-base sm:text-xs">${esc(s.description)}</textarea>
+              <textarea id="ocr-ev-desc" name="description" rows="2" class="w-full border rounded-lg px-2.5 py-1.5 text-base sm:text-xs" aria-label="description">${esc(s.description)}</textarea>
             </div>
             <div class="sm:col-span-2 flex flex-wrap gap-2 pt-1">
               <button type="submit" id="urdfw-ocr-publish-event" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">

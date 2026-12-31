@@ -412,6 +412,12 @@
       ${advBlock}`;
 
     const days = data.charts?.leadsByDay || [];
+    if (!days.length) {
+      const c = document.getElementById('member-lead-chart');
+      if (c && c.parentElement) {
+        c.outerHTML = '<div class="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500 space-y-2.5"><p>No visitor inquiries logged in the past 14 days yet. Complete your listing photos, keywords, and events to boost discovery.</p><div class="flex flex-wrap justify-center gap-2"><button type="button" onclick="window.switchMemberTab && window.switchMemberTab(3,\'listing\',{userInitiated:true})" class="px-3 py-1.5 bg-[#0369a1] text-white rounded-xl font-semibold">Optimize My Listing →</button><button type="button" onclick="window.switchMemberTab && window.switchMemberTab(15,\'events\',{userInitiated:true})" class="px-3 py-1.5 border rounded-xl font-semibold text-slate-700">Promote an Event</button></div></div>';
+      }
+    }
     if (days.length && global.Chart) {
       trackChart(el, new Chart(document.getElementById('member-lead-chart'), {
         type: 'line',

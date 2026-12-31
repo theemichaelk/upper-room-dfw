@@ -245,15 +245,15 @@
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">${escM(data.tier.toUpperCase())} ACTIVE</span>
         </div>
         <form id="member-event-form" class="grid md:grid-cols-2 gap-3 text-sm mb-6 border rounded-2xl p-4 bg-slate-50/70">
-          <input name="title" required placeholder="Event title (e.g. DFW Night of Worship)" class="border rounded-xl px-3 py-2 bg-white">
-          <input name="eventDate" type="date" class="border rounded-xl px-3 py-2 bg-white">
-          <input name="times" placeholder="Time (e.g. Friday 7:00 PM)" class="border rounded-xl px-3 py-2 bg-white">
-          <input name="area" value="${escM(client?.area || 'Dallas')}" placeholder="DFW Area" class="border rounded-xl px-3 py-2 bg-white">
-          <select name="category" class="border rounded-xl px-3 py-2 bg-white">
+          <input name="title" required placeholder="Event title (e.g. DFW Night of Worship)" class="border rounded-xl px-3 py-2 bg-white" aria-label="Event title (e.g. DFW Night of Worship)">
+          <input name="eventDate" type="date" class="border rounded-xl px-3 py-2 bg-white" aria-label="eventDate">
+          <input name="times" placeholder="Time (e.g. Friday 7:00 PM)" class="border rounded-xl px-3 py-2 bg-white" aria-label="Time (e.g. Friday 7:00 PM)">
+          <input name="area" value="${escM(client?.area || 'Dallas')}" placeholder="DFW Area" class="border rounded-xl px-3 py-2 bg-white" aria-label="DFW Area">
+          <select name="category" class="border rounded-xl px-3 py-2 bg-white" aria-label="category">
             <option>Worship Night</option><option>Youth Event</option><option>Community Outreach</option><option>Conference</option><option>Family Gathering</option>
           </select>
-          <input name="registrationUrl" placeholder="RSVP / Details URL (optional https://...)" class="border rounded-xl px-3 py-2 bg-white">
-          <textarea name="description" rows="2" placeholder="Describe your event for DFW families..." class="md:col-span-2 border rounded-xl px-3 py-2 bg-white"></textarea>
+          <input name="registrationUrl" placeholder="RSVP / Details URL (optional https://...)" class="border rounded-xl px-3 py-2 bg-white" aria-label="RSVP / Details URL (optional https://...)">
+          <textarea name="description" rows="2" placeholder="Describe your event for DFW families..." class="md:col-span-2 border rounded-xl px-3 py-2 bg-white" aria-label="Describe your event for DFW families..."></textarea>
           <div class="md:col-span-2 flex items-center gap-3">
             <button type="submit" class="px-5 py-2 bg-[#0369a1] text-white rounded-xl text-xs font-semibold">Publish Promoted Event</button>
             <a href="events.html" class="text-xs text-sky-700 font-medium">View Public Calendar →</a>
@@ -329,11 +329,11 @@
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">PREMIUM UNLOCKED</span>
         </div>
         <form id="member-location-form" class="grid md:grid-cols-2 gap-3 text-sm mb-6 border rounded-2xl p-4 bg-slate-50/70">
-          <input name="name" required placeholder="Campus Name (e.g. North Frisco Campus)" class="border rounded-xl px-3 py-2 bg-white">
-          <input name="area" required placeholder="DFW City / Area (e.g. Frisco)" class="border rounded-xl px-3 py-2 bg-white">
-          <input name="address" placeholder="Street Address" class="border rounded-xl px-3 py-2 bg-white">
-          <input name="times" placeholder="Service Times (e.g. Sun 9am & 11am)" class="border rounded-xl px-3 py-2 bg-white">
-          <input name="phone" placeholder="Campus Phone" class="border rounded-xl px-3 py-2 bg-white">
+          <input name="name" required placeholder="Campus Name (e.g. North Frisco Campus)" class="border rounded-xl px-3 py-2 bg-white" aria-label="Campus Name (e.g. North Frisco Campus)">
+          <input name="area" required placeholder="DFW City / Area (e.g. Frisco)" class="border rounded-xl px-3 py-2 bg-white" aria-label="DFW City / Area (e.g. Frisco)">
+          <input name="address" placeholder="Street Address" class="border rounded-xl px-3 py-2 bg-white" aria-label="Street Address">
+          <input name="times" placeholder="Service Times (e.g. Sun 9am & 11am)" class="border rounded-xl px-3 py-2 bg-white" aria-label="Service Times (e.g. Sun 9am & 11am)">
+          <input name="phone" placeholder="Campus Phone" class="border rounded-xl px-3 py-2 bg-white" aria-label="Campus Phone">
           <div class="flex items-center">
             <button type="submit" class="px-5 py-2 bg-[#0369a1] text-white rounded-xl text-xs font-semibold">Add Campus Location</button>
           </div>
@@ -410,27 +410,27 @@
         <form id="member-custom-landing-form" class="grid md:grid-cols-2 gap-3 text-sm max-w-3xl">
           <div class="md:col-span-2">
             <label class="block text-xs font-medium mb-1">Custom Hero Headline</label>
-            <input name="headline" value="${escM(c.headline || client?.name || '')}" class="w-full border rounded-xl px-3 py-2">
+            <input name="headline" value="${escM(c.headline || client?.name || '')}" class="w-full border rounded-xl px-3 py-2" aria-label="headline">
           </div>
           <div class="md:col-span-2">
             <label class="block text-xs font-medium mb-1">Welcome Banner / First-Time Visitor Message</label>
-            <textarea name="welcomeBanner" rows="2" class="w-full border rounded-xl px-3 py-2" placeholder="Join us this Sunday! Free coffee & kids check-in opens 15 minutes early.">${escM(c.welcomeBanner || '')}</textarea>
+            <textarea name="welcomeBanner" rows="2" class="w-full border rounded-xl px-3 py-2" placeholder="Join us this Sunday! Free coffee & kids check-in opens 15 minutes early." aria-label="Join us this Sunday! Free coffee & kids check in opens 15 minutes early.">${escM(c.welcomeBanner || '')}</textarea>
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">Primary CTA Button Label</label>
-            <input name="ctaLabel" value="${escM(c.ctaLabel || 'Plan Your Visit')}" class="w-full border rounded-xl px-3 py-2">
+            <input name="ctaLabel" value="${escM(c.ctaLabel || 'Plan Your Visit')}" class="w-full border rounded-xl px-3 py-2" aria-label="ctaLabel">
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">Primary CTA URL</label>
-            <input name="ctaUrl" value="${escM(c.ctaUrl || client?.website || '')}" placeholder="https://yourchurch.org/visit" class="w-full border rounded-xl px-3 py-2">
+            <input name="ctaUrl" value="${escM(c.ctaUrl || client?.website || '')}" placeholder="https://yourchurch.org/visit" class="w-full border rounded-xl px-3 py-2" aria-label="https://yourchurch.org/visit">
           </div>
           <div class="md:col-span-2">
             <label class="block text-xs font-medium mb-1">SEO Boost Title Override</label>
-            <input name="seoTitle" value="${escM(c.seoTitle || '')}" placeholder="Best Family Church in Arlington, TX | Your Church Name" class="w-full border rounded-xl px-3 py-2">
+            <input name="seoTitle" value="${escM(c.seoTitle || '')}" placeholder="Best Family Church in Arlington, TX | Your Church Name" class="w-full border rounded-xl px-3 py-2" aria-label="Best Family Church in Arlington, TX | Your Church Name">
           </div>
           <div class="md:col-span-2">
             <label class="block text-xs font-medium mb-1">SEO Boost Meta Description</label>
-            <textarea name="seoDescription" rows="2" class="w-full border rounded-xl px-3 py-2" placeholder="Discover welcoming worship, youth programs, and community groups...">${escM(c.seoDescription || '')}</textarea>
+            <textarea name="seoDescription" rows="2" class="w-full border rounded-xl px-3 py-2" placeholder="Discover welcoming worship, youth programs, and community groups..." aria-label="Discover welcoming worship, youth programs, and community groups...">${escM(c.seoDescription || '')}</textarea>
           </div>
           <div class="md:col-span-2 flex flex-wrap gap-2 pt-1">
             <button type="submit" class="px-5 py-2 bg-[#0369a1] text-white rounded-xl text-xs font-semibold">Save Custom Landing &amp; SEO Boost</button>
@@ -468,15 +468,15 @@
         </div>
         <h4 class="font-semibold text-sm mb-2"><i class="fa-solid fa-phone-volume text-sky-600 mr-1.5"></i>Schedule a 1-on-1 Priority Training Call</h4>
         <form id="member-training-call-form" class="grid sm:grid-cols-2 gap-3 text-sm max-w-2xl">
-          <input name="preferredDate" type="date" required class="border rounded-xl px-3 py-2">
-          <select name="preferredTime" required class="border rounded-xl px-3 py-2">
+          <input name="preferredDate" type="date" required class="border rounded-xl px-3 py-2" aria-label="preferredDate">
+          <select name="preferredTime" required class="border rounded-xl px-3 py-2" aria-label="preferredTime">
             <option value="9:00 AM CT">9:00 AM CT</option>
             <option value="11:00 AM CT">11:00 AM CT</option>
             <option value="2:00 PM CT">2:00 PM CT</option>
             <option value="4:00 PM CT">4:00 PM CT</option>
           </select>
-          <input name="topic" placeholder="Call topic (SEO boost, multi-location, lead follow-up...)" class="sm:col-span-2 border rounded-xl px-3 py-2" required>
-          <input name="phone" value="${escM(client?.phone || '')}" placeholder="Best callback phone number" class="border rounded-xl px-3 py-2">
+          <input name="topic" placeholder="Call topic (SEO boost, multi-location, lead follow-up...)" class="sm:col-span-2 border rounded-xl px-3 py-2" required aria-label="Call topic (SEO boost, multi location, lead follow up...)">
+          <input name="phone" value="${escM(client?.phone || '')}" placeholder="Best callback phone number" class="border rounded-xl px-3 py-2" aria-label="Best callback phone number">
           <button type="submit" class="px-4 py-2 bg-[#0369a1] text-white rounded-xl text-xs font-semibold">Book Priority Training Call</button>
         </form>`;
       el.appendChild(host);

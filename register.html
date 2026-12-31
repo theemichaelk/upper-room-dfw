@@ -57,7 +57,7 @@
         </div>
         <div class="flex items-center gap-x-2.5">
           <a href="member-dashboard.html" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-2xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Church Login</a>
-          <button id="mobile-hamburger" class="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200" aria-label="Toggle Menu"><i class="fa-solid fa-bars text-lg" aria-hidden="true"></i></button>
+          <button type="button" id="mobile-hamburger" class="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200" aria-label="Toggle Menu"><i class="fa-solid fa-bars text-lg" aria-hidden="true"></i></button>
         </div>
       </div>
     </div>
@@ -97,11 +97,11 @@
       <div class="grid md:grid-cols-2 gap-5">
         <div>
           <label class="block text-sm font-medium mb-1">Church / Ministry Name *</label>
-          <input name="name" required class="w-full border rounded-2xl px-4 py-2.5">
+          <input name="name" required class="w-full border rounded-2xl px-4 py-2.5" aria-label="name">
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Primary Area / City *</label>
-          <select name="area" required class="w-full border rounded-2xl px-4 py-2.5">
+          <select name="area" required class="w-full border rounded-2xl px-4 py-2.5" aria-label="area">
             <option>Arlington</option><option>Dallas</option><option>Fort Worth</option><option>Plano</option><option>Irving</option><option>Frisco</option><option>Mesquite</option><option>Garland</option><option>Richardson</option><option>Carrollton</option><option>Other DFW</option>
           </select>
         </div>
@@ -110,35 +110,35 @@
       <div class="grid md:grid-cols-2 gap-5">
         <div>
           <label class="block text-sm font-medium mb-1">Category *</label>
-          <select name="category" required class="w-full border rounded-2xl px-4 py-2.5">
+          <select name="category" required class="w-full border rounded-2xl px-4 py-2.5" aria-label="category">
             <option>Church</option><option>Ministry</option><option>Youth</option><option>Outreach</option><option>Event</option>
           </select>
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Denomination / Style</label>
-          <input name="denomination" class="w-full border rounded-2xl px-4 py-2.5" placeholder="Non-denominational, Baptist, etc.">
+          <input name="denomination" class="w-full border rounded-2xl px-4 py-2.5" placeholder="Non-denominational, Baptist, etc." aria-label="Non denominational, Baptist, etc.">
         </div>
       </div>
 
       <div>
         <label class="block text-sm font-medium mb-1">Short Description (what makes you unique) *</label>
-        <textarea name="description" required rows="3" class="w-full border rounded-2xl px-4 py-2.5" placeholder="Vibrant contemporary church with strong youth ministry and community outreach..."></textarea>
+        <textarea name="description" required rows="3" class="w-full border rounded-2xl px-4 py-2.5" placeholder="Vibrant contemporary church with strong youth ministry and community outreach..." aria-label="Vibrant contemporary church with strong youth ministry and community outreach..."></textarea>
       </div>
 
       <div class="grid md:grid-cols-2 gap-5">
         <div>
           <label class="block text-sm font-medium mb-1">Contact Email *</label>
-          <input type="email" name="email" required class="w-full border rounded-2xl px-4 py-2.5">
+          <input type="email" name="email" required class="w-full border rounded-2xl px-4 py-2.5" aria-label="email">
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Password *</label>
-          <input type="password" name="password" required minlength="8" autocomplete="new-password" class="w-full border rounded-2xl px-4 py-2.5" placeholder="Min. 8 characters">
+          <input type="password" name="password" required minlength="8" autocomplete="new-password" class="w-full border rounded-2xl px-4 py-2.5" placeholder="Min. 8 characters" aria-label="Min. 8 characters">
         </div>
       </div>
       <div class="grid md:grid-cols-2 gap-5">
         <div>
           <label class="block text-sm font-medium mb-1">Phone</label>
-          <input name="phone" class="w-full border rounded-2xl px-4 py-2.5">
+          <input name="phone" class="w-full border rounded-2xl px-4 py-2.5" aria-label="phone">
         </div>
         <div></div>
       </div>
@@ -146,11 +146,11 @@
       <div class="grid md:grid-cols-2 gap-5">
         <div>
           <label class="block text-sm font-medium mb-1">Website</label>
-          <input name="website" class="w-full border rounded-2xl px-4 py-2.5" placeholder="https://yourchurch.org">
+          <input name="website" class="w-full border rounded-2xl px-4 py-2.5" placeholder="https://yourchurch.org" aria-label="https://yourchurch.org">
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Typical Service Times</label>
-          <input name="times" class="w-full border rounded-2xl px-4 py-2.5" placeholder="Sundays 9am & 11am">
+          <input name="times" class="w-full border rounded-2xl px-4 py-2.5" placeholder="Sundays 9am & 11am" aria-label="Sundays 9am & 11am">
         </div>
       </div>
 
@@ -158,13 +158,13 @@
         <label class="block text-sm font-medium mb-2">Choose your plan (30-Day Free Trial on church plans) *</label>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label class="flex items-center gap-2 border rounded-2xl p-3 cursor-pointer has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50">
-            <input type="radio" name="package" value="Standard" checked> <span><strong>Standard</strong> ($29/mo · 30d Trial)</span>
+            <input type="radio" name="package" value="Standard" checked aria-label="package"> <span><strong>Standard</strong> ($29/mo · 30d Trial)</span>
           </label>
           <label class="flex items-center gap-2 border rounded-2xl p-3 cursor-pointer has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50">
-            <input type="radio" name="package" value="Premium"> <span><strong>Premium</strong> ($79/mo · 30d Trial)</span>
+            <input type="radio" name="package" value="Premium" aria-label="package"> <span><strong>Premium</strong> ($79/mo · 30d Trial)</span>
           </label>
           <label class="flex items-center gap-2 border rounded-2xl p-3 cursor-pointer has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50">
-            <input type="radio" name="package" value="Free"> <span>Free Family / Basic ($0)</span>
+            <input type="radio" name="package" value="Free" aria-label="package"> <span>Free Family / Basic ($0)</span>
           </label>
         </div>
       </div>

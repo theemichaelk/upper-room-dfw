@@ -61,15 +61,15 @@
           <h3 class="font-semibold mb-3">Profile &amp; Account Settings</h3>
           <form id="member-profile-form" class="space-y-3 text-sm">
             <div><label class="text-xs font-medium">Display Name</label>
-              <input name="name" value="${(user.name || '').replace(/"/g, '&quot;')}" class="w-full border rounded-2xl px-4 py-2"></div>
+              <input name="name" value="${(user.name || '').replace(/"/g, '&quot;')}" class="w-full border rounded-2xl px-4 py-2" aria-label="name"></div>
             <div><label class="text-xs font-medium">Email</label>
               <input value="${user.email}" disabled class="w-full border rounded-2xl px-4 py-2 bg-slate-50"></div>
             <div><label class="text-xs font-medium">Area</label>
-              <input name="area" value="${(client?.area || user.area || '').replace(/"/g, '&quot;')}" class="w-full border rounded-2xl px-4 py-2"></div>
+              <input name="area" value="${(client?.area || user.area || '').replace(/"/g, '&quot;')}" class="w-full border rounded-2xl px-4 py-2" aria-label="area"></div>
             <div><label class="text-xs font-medium">Membership</label>
               <div class="text-sm py-2">${P.getUserRole(user)} • ${user.package || 'free-trial'}</div></div>
             <div><label class="text-xs font-medium">New Password</label>
-              <input name="password" type="password" placeholder="Leave blank to keep" class="w-full border rounded-2xl px-4 py-2"></div>
+              <input name="password" type="password" placeholder="Leave blank to keep" class="w-full border rounded-2xl px-4 py-2" aria-label="Leave blank to keep"></div>
             <button type="submit" class="px-6 py-2 bg-[#0369a1] text-white rounded-2xl font-semibold">Save Profile</button>
           </form>
         </div>
@@ -80,13 +80,13 @@
               <div class="w-20 h-20 rounded-full bg-slate-100 border overflow-hidden mx-auto" id="profile-img-preview">
                 ${user.profileImage ? `<img src="${user.profileImage}" class="w-full h-full object-cover">` : '<i class="fa-solid fa-user text-2xl text-slate-400 mt-6"></i>'}
               </div>
-              <label class="text-xs mt-2 block cursor-pointer text-sky-700">Upload profile<input type="file" accept="image/*" class="hidden" id="profile-img-upload"></label>
+              <label class="text-xs mt-2 block cursor-pointer text-sky-700">Upload profile<input type="file" accept="image/*" class="hidden" id="profile-img-upload" aria-label="profile img upload"></label>
             </div>
             <div class="flex-1">
               <div class="h-24 rounded-2xl bg-slate-100 border overflow-hidden" id="banner-img-preview">
                 ${user.bannerImage ? `<img src="${user.bannerImage}" class="w-full h-full object-cover">` : '<div class="text-xs text-slate-400 p-4">Banner image</div>'}
               </div>
-              <label class="text-xs mt-2 block cursor-pointer text-sky-700">Upload banner<input type="file" accept="image/*" class="hidden" id="banner-img-upload"></label>
+              <label class="text-xs mt-2 block cursor-pointer text-sky-700">Upload banner<input type="file" accept="image/*" class="hidden" id="banner-img-upload" aria-label="banner img upload"></label>
             </div>
           </div>
           <p class="text-xs text-slate-500 mt-3">Role: <strong>${P.getUserRole(user)}</strong>. Package controls listing limits and featured placement.</p>
@@ -231,11 +231,11 @@
       <div class="grid md:grid-cols-2 gap-6">
         <div>
           <label for="member-media-upload" class="text-sm font-medium">Upload listing photo</label>
-          <input type="file" accept="image/*" id="member-media-upload" class="mt-2 text-sm w-full">
+          <input type="file" accept="image/*" id="member-media-upload" class="mt-2 text-sm w-full" aria-label="member media upload">
           <div id="member-media-gallery" class="mt-3 flex flex-wrap gap-2">${media.map((m) => `<div class="relative group"><img src="${thumb(m)}" class="w-16 h-16 rounded object-cover border" alt=""><button type="button" data-del="${m.id}" class="hidden group-hover:block absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 text-[10px] leading-4">×</button></div>`).join('') || '<span class="text-xs text-slate-500">No uploads yet.</span>'}</div>
           <div class="mt-4">
             <label for="member-video-url" class="text-xs font-medium">YouTube or Vimeo URL</label>
-            <input id="member-video-url" placeholder="https://youtube.com/..." class="w-full border rounded-2xl px-3 py-2 text-sm mt-1">
+            <input id="member-video-url" placeholder="https://youtube.com/..." class="w-full border rounded-2xl px-3 py-2 text-sm mt-1" aria-label="https://youtube.com/...">
             <button type="button" id="member-save-video" class="mt-2 px-4 py-1.5 border rounded-2xl text-sm">Save Video Link</button>
             <div id="member-video-preview" class="mt-2"></div>
           </div>
@@ -322,7 +322,7 @@
           <h4 class="text-sm font-medium mb-2">My Collections</h4>
           ${collections.map((col) => `<div class="border rounded-2xl p-3 mb-2 text-sm"><strong>${col.name}</strong> — ${col.items.length} items</div>`).join('')}
           <form id="member-new-collection" class="mt-3 flex gap-2">
-            <input name="name" placeholder="New collection name" class="flex-1 border rounded-2xl px-3 py-1.5 text-sm">
+            <input name="name" placeholder="New collection name" class="flex-1 border rounded-2xl px-3 py-1.5 text-sm" aria-label="New collection name">
             <button type="submit" class="px-3 py-1.5 bg-[#0369a1] text-white rounded-2xl text-sm">Create</button>
           </form>
         </div>
@@ -341,10 +341,10 @@
     el.innerHTML = `
       <h3 class="font-semibold mb-3">Support Tickets</h3>
       <form id="member-support-form" class="space-y-3 text-sm max-w-lg mb-6">
-        <select name="topic" class="w-full border rounded-2xl px-3 py-2">
+        <select name="topic" class="w-full border rounded-2xl px-3 py-2" aria-label="topic">
           <option>Billing question</option><option>Listing help</option><option>Technical issue</option><option>Other</option>
         </select>
-        <textarea name="message" rows="4" required placeholder="Describe your issue..." class="w-full border rounded-2xl px-3 py-2"></textarea>
+        <textarea name="message" rows="4" required placeholder="Describe your issue..." class="w-full border rounded-2xl px-3 py-2" aria-label="Describe your issue..."></textarea>
         <button type="submit" class="px-6 py-2 bg-[#0369a1] text-white rounded-2xl">Submit Ticket</button>
       </form>
       <h4 class="font-semibold text-sm mb-2">Your Tickets (${tickets.length})</h4>
@@ -784,7 +784,7 @@
 
     el.innerHTML = `
       <div class="flex flex-wrap gap-2 mb-4 items-center">
-        <input id="admin-listing-search" type="search" placeholder="Search name or area…" class="border rounded-xl px-3 py-1.5 text-xs min-w-[200px]">
+        <input id="admin-listing-search" type="search" placeholder="Search name or area…" class="border rounded-xl px-3 py-1.5 text-xs min-w-[200px]" aria-label="Search name or area…">
         <button type="button" id="admin-export-all-csv" class="px-3 py-1.5 text-xs border rounded-2xl">Export CSV</button>
         <button type="button" id="admin-seed-demo" class="px-3 py-1.5 text-xs border rounded-2xl">Seed Demo Meta</button>
         <span class="text-xs text-slate-500" id="admin-listing-count">${all.length} listings</span>
@@ -944,7 +944,7 @@
               <button type="button" data-claim="${P.esc(c.id)}" data-action="approved" class="admin-claim-act text-xs text-emerald-700 font-medium">Approve</button>
               <button type="button" data-claim="${P.esc(c.id)}" data-action="rejected" class="admin-claim-act text-xs text-red-600">Reject</button>
             </div>` : ''}
-          </div>`).join('') : '<p class="text-slate-500 text-sm">No claims submitted yet.</p>'}
+          </div>`).join('') : '<div class="rounded-2xl border border-dashed p-6 text-center space-y-3"><p class="text-slate-500 text-sm">No ownership claims pending right now.</p><div class="flex flex-wrap justify-center gap-2"><a href="claim-listing.html" target="_blank" rel="noopener" class="px-3.5 py-1.5 bg-[#0369a1] text-white rounded-xl text-xs font-semibold">Open Public Claim Wizard →</a><button type="button" data-admin-tab="listings" class="px-3.5 py-1.5 border rounded-xl text-xs font-semibold">Browse All Listings</button></div></div>'}
       </div>`;
 
     el.querySelectorAll('.admin-claim-act').forEach((b) => b.onclick = async () => {
@@ -1026,9 +1026,9 @@
           <h3 class="font-semibold mb-3">Coupons</h3>
           <div class="text-sm space-y-2 mb-3">${coupons.length ? coupons.map((c) => `<div class="flex justify-between border-b py-1"><code>${P.esc(c.code)}</code><span class="text-xs text-slate-600">${c.type === 'percent' ? c.discount + '%' : '$' + c.discount} off · used ${c.used || 0}/${c.limit || c.limit_count || '∞'}</span></div>`).join('') : '<p class="text-xs text-slate-500">No coupons yet.</p>'}</div>
           <form id="admin-add-coupon" class="mt-2 flex flex-wrap gap-2 text-xs">
-            <input name="code" placeholder="CODE" class="border rounded px-2 py-1.5" required>
-            <input name="discount" type="number" min="1" placeholder="10" class="border rounded px-2 py-1.5 w-16" required>
-            <select name="type" class="border rounded px-2 py-1.5"><option value="percent">%</option><option value="fixed">$</option></select>
+            <input name="code" placeholder="CODE" class="border rounded px-2 py-1.5" required aria-label="CODE">
+            <input name="discount" type="number" min="1" placeholder="10" class="border rounded px-2 py-1.5 w-16" required aria-label="10">
+            <select name="type" class="border rounded px-2 py-1.5" aria-label="type"><option value="percent">%</option><option value="fixed">$</option></select>
             <button type="submit" class="px-3 py-1.5 bg-[#0369a1] text-white rounded">Add</button>
           </form>
         </div>
@@ -1143,7 +1143,14 @@
           const campEl = el.querySelector('#admin-email-campaigns');
           if (sumEl && campaigns.length) sumEl.textContent = campaigns.length + ' live campaigns on event bus';
           if (campEl && campaigns.length) {
-            campEl.innerHTML = `<div class="mt-4 text-xs space-y-1"><h4 class="font-semibold text-sm mb-1">Campaigns</h4>${campaigns.slice(0, 12).map((c) => `<div class="py-0.5 border-b">${P.esc(c.id || c.name || c.event || JSON.stringify(c))}</div>`).join('')}</div>`;
+            campEl.innerHTML = `<div class="mt-4 text-xs space-y-1.5"><h4 class="font-semibold text-sm mb-2">Live Event-Bus Campaigns</h4>${campaigns.slice(0, 12).map((c) => `
+              <div class="py-2 px-3 border rounded-xl flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="font-mono font-semibold text-sky-600 uppercase text-[11px]">${P.esc(c.key || c.id || c.name || 'campaign')}</span>
+                  <span class="ml-2 text-slate-600">${P.esc(c.subject || c.title || '')}</span>
+                </div>
+                ${c.trigger || c.event ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-sky-50 text-sky-700 border border-sky-200">${P.esc(c.trigger || c.event)}</span>` : ''}
+              </div>`).join('')}</div>`;
           }
         }
       }).catch(() => clearTimeout(tmo));
@@ -1296,9 +1303,9 @@
             <div class="text-xs text-slate-500 mb-3">synced contacts · list <code>${P.esc(cfg.listId || '—')}</code></div>
             <div class="text-[10px] text-slate-500 mb-2 font-mono">${P.esc(keyLabel)}</div>
             <form class="admin-int-config space-y-2 text-xs mb-3" data-provider="${P.esc(s.provider)}">
-              <input name="listId" value="${P.esc(cfg.listId || '')}" placeholder="List ID" class="w-full border rounded-lg px-2 py-1.5">
-              <input name="apiKey" type="text" value="${cfg.source === 'env' ? P.esc(cfg.apiKey || 'from .env') : ''}" placeholder="API key (admin: from .env)" class="w-full border rounded-lg px-2 py-1.5 bg-slate-50" readonly>
-              <label class="flex items-center gap-2"><input type="checkbox" name="enabled" ${cfg.enabled ? 'checked' : ''}> Enabled</label>
+              <input name="listId" value="${P.esc(cfg.listId || '')}" placeholder="List ID" class="w-full border rounded-lg px-2 py-1.5" aria-label="List ID">
+              <input name="apiKey" type="text" value="${cfg.source === 'env' ? P.esc(cfg.apiKey || 'from .env') : ''}" placeholder="API key (admin: from .env)" class="w-full border rounded-lg px-2 py-1.5 bg-slate-50" readonly aria-label="API key (admin: from .env)">
+              <label class="flex items-center gap-2"><input type="checkbox" name="enabled" ${cfg.enabled ? 'checked' : ''} aria-label="enabled"> Enabled</label>
               <button type="submit" class="w-full py-1.5 border rounded-lg hover:bg-slate-50">Save list settings</button>
             </form>
             <div class="flex flex-wrap gap-1">
@@ -1314,7 +1321,7 @@
           <h3 class="font-semibold mb-2">Newsletter Subscribers (${subs.length})</h3>
           <div class="text-xs max-h-32 overflow-auto mb-3">${subs.map((s) => `<div class="py-0.5 border-b">${s}</div>`).join('') || 'None yet.'}</div>
           <form id="admin-int-subscribe" class="flex gap-2 text-xs">
-            <input name="email" type="email" placeholder="email@church.org" class="flex-1 border rounded-lg px-2 py-1.5" required>
+            <input name="email" type="email" placeholder="email@church.org" class="flex-1 border rounded-lg px-2 py-1.5" required aria-label="email@church.org">
             <button type="submit" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg">Subscribe + Sync</button>
           </form>
         </div>
@@ -1328,11 +1335,11 @@
       <div class="portal-panel mt-4 text-sm">
         <h3 class="font-semibold mb-2"><i class="fa-solid fa-share-nodes text-sky-600 mr-1"></i> Social Media Links</h3>
         <form id="admin-social-form" class="grid md:grid-cols-2 gap-2 text-xs">
-          <input name="facebook" placeholder="Facebook URL" class="border rounded-lg px-2 py-1.5">
-          <input name="instagram" placeholder="Instagram URL" class="border rounded-lg px-2 py-1.5">
-          <input name="twitter" placeholder="X / Twitter URL" class="border rounded-lg px-2 py-1.5">
-          <input name="youtube" placeholder="YouTube URL" class="border rounded-lg px-2 py-1.5">
-          <input name="linkedin" placeholder="LinkedIn URL" class="border rounded-lg px-2 py-1.5 col-span-2">
+          <input name="facebook" placeholder="Facebook URL" class="border rounded-lg px-2 py-1.5" aria-label="Facebook URL">
+          <input name="instagram" placeholder="Instagram URL" class="border rounded-lg px-2 py-1.5" aria-label="Instagram URL">
+          <input name="twitter" placeholder="X / Twitter URL" class="border rounded-lg px-2 py-1.5" aria-label="X / Twitter URL">
+          <input name="youtube" placeholder="YouTube URL" class="border rounded-lg px-2 py-1.5" aria-label="YouTube URL">
+          <input name="linkedin" placeholder="LinkedIn URL" class="border rounded-lg px-2 py-1.5 col-span-2" aria-label="LinkedIn URL">
           <button type="submit" class="md:col-span-2 py-2 bg-slate-800 text-white rounded-lg">Save Social Links</button>
         </form>
       </div>`;
@@ -1471,7 +1478,7 @@
               <button type="button" data-rid="${P.esc(r.id)}" data-status="published" class="admin-rev-act text-emerald-700">Publish</button>
               <button type="button" data-rid="${P.esc(r.id)}" data-status="removed" class="admin-rev-act text-red-600">Remove</button>
             </div>` : ''}
-          </div>`).join('') : '<p class="text-slate-500">No reviews yet.</p>'}
+          </div>`).join('') : '<div class="rounded-2xl border border-dashed p-6 text-center space-y-3"><p class="text-slate-500 text-sm">No community reviews submitted yet.</p><div class="flex flex-wrap justify-center gap-2"><a href="directory.html" target="_blank" rel="noopener" class="px-3.5 py-1.5 bg-[#0369a1] text-white rounded-xl text-xs font-semibold">View Public Directory →</a><button type="button" data-admin-tab="listings" class="px-3.5 py-1.5 border rounded-xl text-xs font-semibold">Manage Churches</button></div></div>'}
       </div>`;
 
     el.querySelectorAll('.admin-rev-act').forEach((b) => b.onclick = async () => {
@@ -1558,7 +1565,29 @@
     try {
       if (P.apiConfig?.mode === 'remote' && A?.fetchAdmin) {
         const data = await A.fetchAdmin();
-        el.innerHTML = '<div id="admin-analytics-live"></div><div id="admin-analytics-clicks" class="mt-6"></div>';
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-bold">Platform Analytics &amp; Traffic</h2>
+              <p class="text-xs text-slate-500">Live directory distribution, registrations, activity feed, and GA4/Search Console telemetry.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="admin-analytics-refresh" class="px-3 py-1.5 border rounded-xl text-xs font-semibold"><i class="fa-solid fa-arrows-rotate mr-1" aria-hidden="true"></i>Refresh</button>
+              <button type="button" id="admin-analytics-export" class="px-3 py-1.5 bg-[#0369a1] text-white rounded-xl text-xs font-semibold"><i class="fa-solid fa-download mr-1" aria-hidden="true"></i>Export JSON</button>
+              <button type="button" data-admin-tab="overview" class="px-3 py-1.5 border rounded-xl text-xs font-semibold">Overview →</button>
+            </div>
+          </div>
+          <div id="admin-analytics-live"></div><div id="admin-analytics-clicks" class="mt-6"></div>`;
+        el.querySelector('#admin-analytics-refresh')?.addEventListener('click', () => P.renderAdminAnalytics(el));
+        el.querySelector('#admin-analytics-export')?.addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ analytics: data, clickStats: stats, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'urdfw-analytics-' + Date.now() + '.json';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          P.portalToast?.('Analytics JSON exported.');
+        });
         A.renderAdminCharts(el.querySelector('#admin-analytics-live'), data);
         const clickEl = el.querySelector('#admin-analytics-clicks');
         clickEl.innerHTML = `
@@ -1630,14 +1659,14 @@
           <form id="admin-api-config" class="space-y-3 text-sm">
             <div>
               <label class="text-xs font-medium">Mode</label>
-              <select name="mode" class="w-full border rounded-xl px-3 py-2 text-sm">
+              <select name="mode" class="w-full border rounded-xl px-3 py-2 text-sm" aria-label="mode">
                 <option value="local" ${st.mode === 'local' ? 'selected' : ''}>Local (localStorage)</option>
                 <option value="remote" ${st.mode === 'remote' ? 'selected' : ''}>Remote API</option>
               </select>
             </div>
             <div>
               <label class="text-xs font-medium">Base URL</label>
-              <input name="base" value="${P.esc(st.endpoints?.base || '')}" placeholder="https://api.yourdomain.com" class="w-full border rounded-xl px-3 py-2 text-sm">
+              <input name="base" value="${P.esc(st.endpoints?.base || '')}" placeholder="https://api.yourdomain.com" class="w-full border rounded-xl px-3 py-2 text-sm" aria-label="https://api.yourdomain.com">
             </div>
             <button type="submit" class="px-4 py-2 bg-[#0369a1] text-white rounded-xl text-sm">Save API Config</button>
           </form>`}
@@ -1653,7 +1682,7 @@
         <div class="portal-panel">
           <h3 class="font-semibold mb-3">Webhooks</h3>
           <form id="admin-webhook-form" class="flex gap-2 text-xs mb-4">
-            <input name="url" type="url" placeholder="https://hooks.example.com/urdfw" class="flex-1 border rounded-xl px-3 py-2" required>
+            <input name="url" type="url" placeholder="https://hooks.example.com/urdfw" class="flex-1 border rounded-xl px-3 py-2" required aria-label="https://hooks.example.com/urdfw">
             <button type="submit" class="px-3 py-2 bg-slate-800 text-white rounded-xl">Add</button>
           </form>
           <div class="text-xs space-y-2 max-h-36 overflow-auto mb-4">${hooks.length ? hooks.map((h) => `<div class="py-1 border-b font-mono flex justify-between gap-2 items-center">

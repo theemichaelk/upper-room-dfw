@@ -184,7 +184,7 @@
           <a href="member-dashboard.html" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-2xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Church Login</a>
           <a href="register.html?plan=Standard" class="hidden sm:inline-flex items-center px-4 py-2 rounded-2xl border border-[#0369a1] text-[#0369a1] hover:bg-sky-50 text-sm font-semibold transition-colors">Register Church</a>
           <button type="button" onclick="window.showSavedChurches ? window.showSavedChurches() : window.location.href='directory.html?saved=true'" class="flex items-center gap-x-1.5 px-3.5 py-2 rounded-2xl bg-[#0369a1] text-white text-sm font-semibold hover:bg-sky-800 transition-colors"><i class="fa-solid fa-bookmark text-xs" aria-hidden="true"></i><span>Saved <span id="saved-count" class="bg-white/20 px-1.5 rounded text-xs">0</span></span></button>
-          <button id="mobile-hamburger" class="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200" aria-label="Toggle Menu"><i class="fa-solid fa-bars text-lg" aria-hidden="true"></i></button>
+          <button type="button" id="mobile-hamburger" class="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200" aria-label="Toggle Menu"><i class="fa-solid fa-bars text-lg" aria-hidden="true"></i></button>
         </div>
       </div>
     </div>
@@ -323,7 +323,7 @@
           <i class="fa-solid fa-wand-magic-sparkles text-sky-600" aria-hidden="true"></i>
           <span>Ask US</span>
         </div>
-        <input type="text" id="ask-ai-input" class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-sky-500" placeholder="Ask in plain English — e.g. Bilingual family church in Arlington or Catholic mass in Dallas…">
+        <input type="text" id="ask-ai-input" class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-sky-500" placeholder="Ask in plain English — e.g. Bilingual family church in Arlington or Catholic mass in Dallas…" aria-label="Ask in plain English — e.g. Bilingual family church in Arlington or Catholic mass in Dallas…">
         <button type="submit" id="ask-ai-btn" class="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs sm:text-sm font-semibold shrink-0"><i class="fa-solid fa-wand-magic-sparkles mr-1" aria-hidden="true"></i> Ask US</button>
       </form>
       <div id="ask-ai-output" class="hidden mt-3 pt-3 border-t border-sky-100"></div>
@@ -340,7 +340,7 @@
           <span class="text-xs text-slate-500" id="results-summary">Loading DFW listings…</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <select id="urdfw-directory-select" class="border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm bg-white" title="Directory catalog">
+          <select id="urdfw-directory-select" class="border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm bg-white" title="Directory catalog" aria-label="urdfw directory select">
             <option value="dfw-churches">DFW Churches</option>
             <option value="dfw-ministries">DFW Ministries</option>
             <option value="dfw-events">DFW Faith Events</option>

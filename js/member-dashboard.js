@@ -1225,11 +1225,23 @@
         if (inp) { inp.focus(); inp.select(); }
       } else if (!inField && e.key === '[' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         document.getElementById('member-collapse-btn')?.click();
+      } else if (!inField && e.key === 't' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        document.getElementById('member-theme-toggle')?.click();
+      } else if (!inField && e.key === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        refreshDashboard();
+      } else if (!inField && e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        document.getElementById('member-shortcuts-modal')?.classList.toggle('hidden');
       } else if (e.key === 'Escape') {
         dash.classList.remove('drawer-open');
+        document.getElementById('member-shortcuts-modal')?.classList.add('hidden');
       }
     });
 
+    const mShortModal = document.getElementById('member-shortcuts-modal');
+    document.getElementById('member-shortcuts-btn')?.addEventListener('click', () => mShortModal?.classList.toggle('hidden'));
+    document.getElementById('member-shortcuts-close')?.addEventListener('click', () => mShortModal?.classList.add('hidden'));
+    mShortModal?.addEventListener('click', (ev) => { if (ev.target === mShortModal) mShortModal.classList.add('hidden'); });
     document.getElementById('member-sidebar-toggle')?.addEventListener('click', toggleMemberSidebar);
     document.getElementById('member-drawer-backdrop')?.addEventListener('click', () => {
       document.getElementById('dashboard-main')?.classList.remove('drawer-open');

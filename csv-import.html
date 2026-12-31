@@ -40,13 +40,13 @@
   <div class="mt-4 space-y-4">
     <div class="border rounded-xl p-5">
       <h3 class="font-semibold text-sm">Export</h3>
-      <button onclick="doExport()" class="mt-2 px-4 py-2 bg-[#0369a1] text-white rounded text-sm">Export All to CSV</button>
+      <button type="button" onclick="doExport()" class="mt-2 px-4 py-2 bg-[#0369a1] text-white rounded text-sm">Export All to CSV</button>
     </div>
     <div class="border rounded-xl p-5">
       <h3 class="font-semibold text-sm">Import</h3>
-      <textarea id="csv-input" rows="8" class="w-full border rounded p-2 text-xs font-mono mt-2" placeholder="id,name,area,category,description&#10;100,New Church,Dallas,Church,Description here"></textarea>
-      <input type="file" id="csv-file" accept=".csv" class="mt-2 text-sm">
-      <button onclick="doImport()" class="mt-2 px-4 py-2 border rounded text-sm">Import CSV</button>
+      <textarea id="csv-input" rows="8" class="w-full border rounded p-2 text-xs font-mono mt-2" placeholder="id,name,area,category,description&#10;100,New Church,Dallas,Church,Description here" aria-label="id,name,area,category,description&#10;100,New Church,Dallas,Church,Description here"></textarea>
+      <input type="file" id="csv-file" accept=".csv" class="mt-2 text-sm" aria-label="csv file">
+      <button type="button" onclick="doImport()" class="mt-2 px-4 py-2 border rounded text-sm">Import CSV</button>
     </div>
   </div>
   <script src="js/platform/loader.js" defer></script>

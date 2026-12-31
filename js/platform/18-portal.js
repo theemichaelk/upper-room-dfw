@@ -191,11 +191,11 @@
     })();
 
     el.innerHTML = `
-      <div class="portal-stat"><div class="portal-stat-label">Clients</div><div class="portal-stat-value">${clients}</div></div>
-      <div class="portal-stat"><div class="portal-stat-label">Revenue</div><div class="portal-stat-value">$${mrr}</div></div>
-      <div class="portal-stat"><div class="portal-stat-label">Orders</div><div class="portal-stat-value">${orders}</div></div>
-      <div class="portal-stat"><div class="portal-stat-label">Subscribers</div><div class="portal-stat-value">${subs}</div></div>
-      <div class="portal-stat"><div class="portal-stat-label">Open Tickets</div><div class="portal-stat-value">${tickets}</div></div>`;
+      <button type="button" data-admin-tab="users" class="portal-stat portal-stat-btn"><div class="portal-stat-label">Clients <span aria-hidden="true">→</span></div><div class="portal-stat-value">${clients}</div></button>
+      <button type="button" data-admin-tab="billing" class="portal-stat portal-stat-btn"><div class="portal-stat-label">Revenue <span aria-hidden="true">→</span></div><div class="portal-stat-value">${mrr}</div></button>
+      <button type="button" data-admin-tab="billing" class="portal-stat portal-stat-btn"><div class="portal-stat-label">Orders <span aria-hidden="true">→</span></div><div class="portal-stat-value">${orders}</div></button>
+      <button type="button" data-admin-tab="email" class="portal-stat portal-stat-btn"><div class="portal-stat-label">Subscribers <span aria-hidden="true">→</span></div><div class="portal-stat-value">${subs}</div></button>
+      <button type="button" data-admin-tab="support" class="portal-stat portal-stat-btn"><div class="portal-stat-label">Open Tickets <span aria-hidden="true">→</span></div><div class="portal-stat-value">${tickets}</div></button>`;
   };
 
   P.renderApiStatusPanel = function (containerId) {

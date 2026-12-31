@@ -909,3 +909,23 @@ body.urdfw-admin-dark > nav .urdfw-halftone-wordmark-text {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
 }
+
+/* Clickable quick-stat buttons across Admin sub-tabs */
+#admin-app .portal-stat-btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+#admin-app .portal-stat-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--shell-accent) !important;
+  box-shadow: 0 10px 22px -12px rgba(3, 105, 161, 0.25);
+}
+#admin-app .portal-stat-btn .portal-stat-label span {
+  float: right;
+  opacity: 0.45;
+}
+#admin-app .portal-stat-btn:hover .portal-stat-label span {
+  opacity: 1;
+}

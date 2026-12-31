@@ -59,7 +59,7 @@
         <div class="flex items-center gap-x-2.5">
           <a href="member-dashboard.html" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-2xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Church Login</a>
           <a href="register.html?plan=Standard" class="hidden sm:inline-flex items-center px-4 py-2 rounded-2xl bg-[#0369a1] text-white text-sm font-semibold hover:bg-sky-800 transition-colors">Register Church</a>
-          <button id="mobile-hamburger" class="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200" aria-label="Toggle Menu"><i class="fa-solid fa-bars text-lg" aria-hidden="true"></i></button>
+          <button type="button" id="mobile-hamburger" class="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200" aria-label="Toggle Menu"><i class="fa-solid fa-bars text-lg" aria-hidden="true"></i></button>
         </div>
       </div>
     </div>
@@ -126,11 +126,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="text-xs font-medium text-slate-700">Church / Ministry / Name *</label>
-              <input name="name" required class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm">
+              <input name="name" required class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm" aria-label="name">
             </div>
             <div>
               <label class="text-xs font-medium text-slate-700">DFW Area / City *</label>
-              <select name="area" required class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm bg-white">
+              <select name="area" required class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm bg-white" aria-label="area">
                 <option>Arlington</option><option>Dallas</option><option>Fort Worth</option><option>Plano</option><option>Irving</option><option>Frisco</option><option>Mesquite</option><option>Garland</option><option>Richardson</option><option>Other DFW</option>
               </select>
             </div>
@@ -139,29 +139,29 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <div>
               <label class="text-xs font-medium text-slate-700">Category *</label>
-              <select name="category" required class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm bg-white">
+              <select name="category" required class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm bg-white" aria-label="category">
                 <option>Church</option><option>Ministry</option><option>Youth</option><option>Outreach</option><option>Event</option>
               </select>
             </div>
             <div>
               <label class="text-xs font-medium text-slate-700">Email or Phone *</label>
-              <input name="phone" required class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm" placeholder="you@church.org or (214) ...">
+              <input name="phone" required class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm" placeholder="you@church.org or (214) ..." aria-label="you@church.org or (214) ...">
             </div>
           </div>
 
           <div class="mt-4">
             <label class="text-xs font-medium text-slate-700">Message or Short Description *</label>
-            <textarea name="description" required rows="3" class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm" placeholder="Tell us about your church, ministry, or how we can help..."></textarea>
+            <textarea name="description" required rows="3" class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm" placeholder="Tell us about your church, ministry, or how we can help..." aria-label="Tell us about your church, ministry, or how we can help..."></textarea>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <div>
               <label class="text-xs font-medium text-slate-700">Website (optional)</label>
-              <input name="website" placeholder="https://" class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm">
+              <input name="website" placeholder="https://" class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm" aria-label="https://">
             </div>
             <div>
               <label class="text-xs font-medium text-slate-700">Service Times or Event Date</label>
-              <input name="times" class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm" placeholder="Sundays 9am & 11am">
+              <input name="times" class="mt-1 w-full border rounded-2xl px-4 py-2.5 text-sm" placeholder="Sundays 9am & 11am" aria-label="Sundays 9am & 11am">
             </div>
           </div>
 

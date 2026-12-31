@@ -38,12 +38,12 @@
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5LDRMLLJ" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <h1 class="text-2xl font-bold">Shortcode Generator (30+ params)</h1>
   <div class="mt-4 space-y-3 bg-white border rounded-xl p-6">
-    <select id="sc-type" class="w-full border rounded px-3 py-2">
+    <select id="sc-type" class="w-full border rounded px-3 py-2" aria-label="sc type">
       <option value="listings">listings</option><option value="map">map</option><option value="search">search</option>
       <option value="categories">categories</option><option value="slider">slider</option><option value="featured">featured</option>
     </select>
     <div id="sc-params" class="grid grid-cols-2 gap-2 text-sm"></div>
-    <button onclick="generate()" class="px-4 py-2 bg-[#0369a1] text-white rounded">Generate</button>
+    <button type="button" onclick="generate()" class="px-4 py-2 bg-[#0369a1] text-white rounded">Generate</button>
     <pre id="sc-output" class="shortcode-output mt-3"></pre>
     <h3 class="font-semibold mt-4">Embed Code</h3>
     <pre id="embed-output" class="shortcode-output"></pre>
