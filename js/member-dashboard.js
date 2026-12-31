@@ -8,14 +8,15 @@
   let apiLeadsCache = null;
   let trainingCache = null;
 
+  let leadsSearchQuery = '';
   const trainingModules = [
-    { id: 1, title: 'Optimizing Your Listing for Local SEO', content: 'Use DFW-area keywords, service times, and fresh photos so families searching "churches near me" find you.', tip: 'Update photos monthly for up to 40% more profile views.' },
-    { id: 2, title: 'Connecting with Families via the Directory', content: 'Respond within 24 hours. Highlight youth and family programs that match directory filters.', tip: 'Tag youth + your city to appear in combined searches.' },
-    { id: 3, title: 'Managing Leads & Building Trust', content: 'Every contact form submission lands in Leads & CRM. Follow up personally with testimonies and invites.', tip: 'Personalized replies convert 3× better than templates.' },
-    { id: 4, title: 'Subscription, Payments & Visibility', content: 'Standard ($29) or Premium ($79) keeps featured placement, analytics, and lead priority active.', tip: 'Premium unlocks homepage rotation — 4–6× more inquiries.' },
-    { id: 5, title: 'Events, Digests & Community Impact', content: 'Promote events through email updates and track what ministries drive the most contacts.', tip: 'Post events in your listing and link to email-updates.' },
-    { id: 6, title: 'AI & Keyword Search for Maximum Reach', content: 'Optimize for real Texas searches: bilingual Dallas, youth Frisco, outreach Mesquite.', tip: 'Add specific cities plus DFW to your keyword list.' },
-    { id: 7, title: 'Verified Listings & Community Trust', content: 'Complete profile, safety policies, and training for the verified badge families trust.', tip: 'Verified churches rank higher in Best Match sort.' },
+    { id: 1, title: 'Optimizing Your Listing for Local SEO', content: 'Use DFW-area keywords, service times, and fresh photos so families searching "churches near me" find you.', tip: 'Update photos monthly for up to 40% more profile views.', quiz: { q: 'What boosts profile views by up to 40% in local DFW searches?', opts: ['Updating fresh photos monthly + service times', 'Leaving description blank', 'Removing city keywords'], ans: 0 } },
+    { id: 2, title: 'Connecting with Families via the Directory', content: 'Respond within 24 hours. Highlight youth and family programs that match directory filters.', tip: 'Tag youth + your city to appear in combined searches.', quiz: { q: 'Within how long should churches respond to new family inquiries?', opts: ['Within 24 hours', 'Once a month', 'Only on holidays'], ans: 0 } },
+    { id: 3, title: 'Managing Leads & Building Trust', content: 'Every contact form submission lands in Leads & CRM. Follow up personally with testimonies and invites.', tip: 'Personalized replies convert 3× better than templates.', quiz: { q: 'Which follow-up style converts 3× more visiting families?', opts: ['Personalized replies with a warm Sunday invite', 'No follow-up at all', 'Generic automated receipts only'], ans: 0 } },
+    { id: 4, title: 'Subscription, Payments & Visibility', content: 'Standard ($29) or Premium ($79) keeps featured placement, analytics, and lead priority active.', tip: 'Premium unlocks homepage rotation — 4–6× more inquiries.', quiz: { q: 'Which plan unlocks homepage rotation, multi-location campuses, and priority SLA?', opts: ['Premium ($79/mo)', 'Unclaimed listing', 'Draft mode'], ans: 0 } },
+    { id: 5, title: 'Events, Digests & Community Impact', content: 'Promote events through email updates and track what ministries drive the most contacts.', tip: 'Post events in your listing and link to email-updates.', quiz: { q: 'Where do published church events appear for DFW families?', opts: ['Live on events.html with Featured badges for Premium', 'Only in private drafts', 'Nowhere publicly'], ans: 0 } },
+    { id: 6, title: 'AI & Keyword Search for Maximum Reach', content: 'Optimize for real Texas searches: bilingual Dallas, youth Frisco, outreach Mesquite.', tip: 'Add specific cities plus DFW to your keyword list.', quiz: { q: 'What keywords help families find you in Ask US AI search?', opts: ['Specific DFW cities + ministries (e.g., bilingual Irving, youth Frisco)', 'Single word "church" only', 'Internal staff codes'], ans: 0 } },
+    { id: 7, title: 'Verified Listings & Community Trust', content: 'Complete profile, safety policies, and training for the verified badge families trust.', tip: 'Verified churches rank higher in Best Match sort.', quiz: { q: 'How do verified listings perform in Best Match directory sorting?', opts: ['They rank higher and earn stronger family trust', 'They are hidden from search', 'They appear last'], ans: 0 } },
   ];
 
   const TAB_MAP = ['overview', 'billing', 'training', 'listing', 'leads', 'profile', 'messages', 'media', 'saved', 'support', 'notifications', 'reviews', 'claims', 'analytics', 'dns', 'events', 'locations', 'landing', 'ai-studio'];
@@ -395,6 +396,12 @@
     const { isTrial, daysLeft, isActive } = getTrialInfo(client);
     const planLabel = isActive ? (client.package || 'Standard') + ' plan' : (isTrial ? 'Trial · ' + daysLeft + ' days left' : 'Trial ended');
     document.getElementById('welcome-sub').textContent = client.email + ' · ' + (client.area || 'DFW') + ' · ' + planLabel;
+    const liveLink = document.getElementById('member-live-church-link');
+    if (liveLink) {
+      const slug = client.slug || (client.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      liveLink.href = client.slug ? ('churches/' + encodeURIComponent(client.slug) + '.html') : ('directory.html?q=' + encodeURIComponent(client.name || ''));
+      liveLink.dataset.shareSlug = slug;
+    }
 
     updateStatusPill(client);
     updateMemberAvatar(client);
@@ -629,8 +636,31 @@
 
     if (formEl) formEl.classList.toggle('hidden', !needsPay);
 
-    const portalBtn = document.getElementById('member-billing-portal');
-    if (portalBtn) portalBtn.classList.toggle('hidden', !isActive);
+    const activeBar = document.getElementById('member-active-plan-bar');
+    const activeTxt = document.getElementById('member-active-plan-text');
+    if (activeBar) activeBar.classList.toggle('hidden', !isActive);
+    if (activeTxt) activeTxt.textContent = (client.package || 'Standard') + ' subscription active — manage billing, cards & invoices in Stripe.';
+
+    // Sync selected plan card & "Current Plan" badge to the church's actual tier
+    const activeVal = String(client.package || '').toLowerCase() === 'premium' ? '79' : '29';
+    const planSel = document.getElementById('payment-plan');
+    if (planSel) planSel.value = activeVal;
+    document.querySelectorAll('.member-plan').forEach((card) => {
+      const isMine = isActive && card.dataset.plan === activeVal;
+      card.classList.toggle('is-selected', card.dataset.plan === activeVal);
+      card.classList.toggle('is-current-plan', isMine);
+      let badge = card.querySelector('.member-plan-current');
+      if (isMine) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'member-plan-current';
+          badge.textContent = 'Current Plan';
+          card.appendChild(badge);
+        }
+      } else if (badge) {
+        badge.remove();
+      }
+    });
 
     let payments = client.payments || [];
     const P = global.URDFWPlatform;
@@ -777,24 +807,43 @@
       const div = document.createElement('div');
       div.className = 'member-module' + (isDone ? ' is-done' : '');
       div.innerHTML = `
-        <span class="member-module-tag">Module ${i + 1}</span>
-        <h4>${mod.title}</h4>
-        <p>${mod.content}</p>
+        <span class="member-module-tag">Module ${i + 1}${isDone ? ' · Completed' : ''}</span>
+        <h4>${escHtml(mod.title)}</h4>
+        <p>${escHtml(mod.content)}</p>
+        <div class="member-module-tip ${isDone ? '' : 'hidden'}"><strong>Pro Tip:</strong> ${escHtml(mod.tip)}</div>
+        <div class="member-quiz-box hidden"></div>
         <div class="member-module-actions">
-          <button type="button" data-mid="${mod.id}" class="member-btn-primary" ${isDone ? 'disabled' : ''}>${isDone ? 'Done' : 'Complete'}</button>
-          ${!isDone ? '<button type="button" class="member-btn-secondary quiz-btn">Quiz</button>' : ''}
+          <button type="button" data-mid="${mod.id}" class="member-btn-primary" ${isDone ? 'disabled' : ''}>${isDone ? '✓ Done' : 'Mark Complete'}</button>
+          ${!isDone ? '<button type="button" class="member-btn-secondary quiz-btn">Quick Check</button>' : ''}
         </div>`;
 
       const btn = div.querySelector('button[data-mid]');
       if (!isDone && btn) btn.onclick = () => markComplete(mod.id);
 
-      div.querySelector('.quiz-btn')?.addEventListener('click', (ev) => {
-        const score = Math.floor(Math.random() * 30) + 70;
-        ev.target.textContent = 'Score: ' + score + '%';
-        ev.target.disabled = true;
-        if (score > 70 && !completed.includes(mod.id)) {
-          setTimeout(() => markComplete(mod.id), 600);
-        }
+      div.querySelector('.quiz-btn')?.addEventListener('click', () => {
+        const box = div.querySelector('.member-quiz-box');
+        if (!box || !mod.quiz) return;
+        box.classList.toggle('hidden');
+        if (box.dataset.built === '1') return;
+        box.dataset.built = '1';
+        box.innerHTML = `
+          <div class="member-quiz-q">${escHtml(mod.quiz.q)}</div>
+          <div class="member-quiz-opts">${mod.quiz.opts.map((opt, oi) => `<button type="button" class="member-quiz-opt" data-opt="${oi}">${escHtml(opt)}</button>`).join('')}</div>
+          <div class="member-quiz-fb"></div>`;
+        box.querySelectorAll('.member-quiz-opt').forEach((ob) => {
+          ob.addEventListener('click', () => {
+            const pick = Number(ob.dataset.opt);
+            const fb = box.querySelector('.member-quiz-fb');
+            if (pick === mod.quiz.ans) {
+              ob.classList.add('is-right');
+              if (fb) { fb.textContent = 'Correct! ' + mod.tip; fb.className = 'member-quiz-fb is-right'; }
+              setTimeout(() => markComplete(mod.id), 550);
+            } else {
+              ob.classList.add('is-wrong');
+              if (fb) { fb.textContent = 'Not quite — try another answer!'; fb.className = 'member-quiz-fb is-wrong'; }
+            }
+          });
+        });
       });
 
       container.appendChild(div);
@@ -818,6 +867,24 @@
     const kwEl = document.getElementById('l-keywords');
     if (kwEl) kwEl.value = Array.isArray(client.keywords) ? client.keywords.join(', ') : (client.keywords || 'youth, DFW, family');
     renderListingPreview(client);
+
+    const form = document.getElementById('listing-form');
+    if (form && form.dataset.livePreviewBound !== '1') {
+      form.dataset.livePreviewBound = '1';
+      form.addEventListener('input', () => {
+        if (!currentClient) return;
+        renderListingPreview({
+          ...currentClient,
+          name: document.getElementById('l-name')?.value || currentClient.name,
+          area: document.getElementById('l-area')?.value || currentClient.area,
+          description: document.getElementById('l-desc')?.value || '',
+          phone: document.getElementById('l-phone')?.value || '',
+          website: document.getElementById('l-website')?.value || '',
+          times: document.getElementById('l-times')?.value || '',
+          keywords: document.getElementById('l-keywords')?.value || '',
+        });
+      });
+    }
   }
 
   function renderListingPreview(client) {
@@ -825,12 +892,36 @@
     if (!prev) return;
     const img = client.image || 'images/10.jpg';
     const kw = Array.isArray(client.keywords) ? client.keywords : (client.keywords || '').split(',').map((k) => k.trim()).filter(Boolean);
-    const seo = Math.min(100, 60 + kw.length * 8 + (client.description ? 12 : 0));
+    const checks = [
+      { ok: (client.description || '').trim().length >= 40, label: 'Rich description (40+ chars)' },
+      { ok: !!(client.phone || '').trim(), label: 'Phone number' },
+      { ok: !!(client.website || '').trim(), label: 'Church website' },
+      { ok: !!(client.times || '').trim(), label: 'Service times' },
+      { ok: kw.length >= 3, label: '3+ DFW keywords' },
+    ];
+    const seo = Math.min(100, 25 + checks.filter((c) => c.ok).length * 15);
     prev.innerHTML = `
-      <img src="${img}" alt="" style="width:100%;height:120px;object-fit:cover;border-radius:10px;margin-bottom:0.75rem">
-      <strong>${client.name || 'Your Church'}</strong>
-      <p style="font-size:0.8rem;color:#64748b;margin-top:0.25rem">${client.area || 'DFW'} · SEO ${seo}/100</p>
-      <p style="font-size:0.8rem;color:#475569;margin-top:0.5rem;line-height:1.45">${(client.description || 'Add a description.').substring(0, 120)}</p>`;
+      <img src="${escHtml(img)}" alt="" style="width:100%;height:120px;object-fit:cover;border-radius:10px;margin-bottom:0.75rem">
+      <strong>${escHtml(client.name || 'Your Church')}</strong>
+      <p style="font-size:0.78rem;color:var(--m-muted);margin-top:0.2rem">${escHtml(client.area || 'DFW')} · SEO Score <strong>${seo}/100</strong></p>
+      <div class="member-step-progress-track" style="margin:0.45rem 0 0.6rem"><div class="member-step-progress-fill" style="width:${seo}%"></div></div>
+      <p style="font-size:0.78rem;color:var(--m-muted);line-height:1.45">${escHtml((client.description || 'Add a compelling church description so DFW families know what to expect.').substring(0, 140))}</p>
+      <ul style="margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid var(--m-line);font-size:0.72rem;display:flex;flex-direction:column;gap:0.25rem;color:var(--m-muted)">
+        ${checks.map((c) => `<li><i class="fa-solid ${c.ok ? 'fa-circle-check text-emerald-500' : 'fa-circle-dot text-slate-300'} mr-1.5" aria-hidden="true"></i>${escHtml(c.label)}</li>`).join('')}
+      </ul>`;
+  }
+
+  function copyMyListingLink() {
+    if (!currentClient) return;
+    const base = location.origin;
+    const url = currentClient.slug
+      ? (base + '/churches/' + encodeURIComponent(currentClient.slug) + '.html')
+      : (base + '/directory.html?q=' + encodeURIComponent(currentClient.name || ''));
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(() => global.URDFWPlatform?.portalToast?.('Church listing URL copied to clipboard!'));
+    } else {
+      global.URDFWPlatform?.portalToast?.(url);
+    }
   }
 
   async function saveMyListing(e) {
@@ -914,22 +1005,36 @@
     const el = document.getElementById('leads-list');
     if (!el) return;
 
-    let myLeads = getMyLeads(client);
+    const allMyLeads = getMyLeads(client);
+    let myLeads = allMyLeads;
     if (leadsFilter !== 'all') myLeads = myLeads.filter((l) => (l.status || 'new') === leadsFilter);
+    const q = (leadsSearchQuery || '').trim().toLowerCase();
+    if (q) myLeads = myLeads.filter((l) => ((l.name || '') + ' ' + (l.email || '') + ' ' + (l.message || '')).toLowerCase().includes(q));
 
-    const newCount = getMyLeads(client).filter((l) => (l.status || 'new') === 'new').length;
-    const contactedCount = getMyLeads(client).filter((l) => l.status === 'contacted').length;
+    const newCount = allMyLeads.filter((l) => (l.status || 'new') === 'new').length;
+    const contactedCount = allMyLeads.filter((l) => l.status === 'contacted').length;
 
     const filters = ['all', 'new', 'contacted', 'closed'];
     const filterLabels = { all: 'All', new: 'New', contacted: 'Contacted', closed: 'Closed' };
 
     el.innerHTML = `
       <div class="member-leads-bar">
-        <div><strong>${getMyLeads(client).length}</strong> leads <span style="color:#64748b;font-size:0.8rem">(${newCount} new, ${contactedCount} contacted)</span></div>
-        <div class="member-filters">
-          ${filters.map((f) => `<button type="button" class="member-filter ${leadsFilter === f ? 'is-on' : ''}" onclick="setLeadsFilter('${f}')">${filterLabels[f]}</button>`).join('')}
+        <div><strong>${allMyLeads.length}</strong> leads <span style="color:var(--m-muted);font-size:0.8rem">(${newCount} new, ${contactedCount} contacted)</span></div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="member-leads-search" type="search" aria-label="Search leads" value="${escHtml(leadsSearchQuery)}" placeholder="Search leads…" class="member-input !w-44 !py-1.5 !text-xs">
+          <button type="button" id="member-add-lead-toggle" class="member-btn-secondary !py-1.5 !px-3 !text-xs">+ Log Inquiry</button>
+          <button type="button" id="member-export-leads-csv" class="member-btn-secondary !py-1.5 !px-3 !text-xs"><i class="fa-solid fa-download mr-1" aria-hidden="true"></i>CSV</button>
+          <div class="member-filters">
+            ${filters.map((f) => `<button type="button" class="member-filter ${leadsFilter === f ? 'is-on' : ''}" onclick="setLeadsFilter('${f}')">${filterLabels[f]}</button>`).join('')}
+          </div>
         </div>
       </div>
+      <form id="member-manual-lead-form" class="hidden member-form-grid mb-4 p-4 rounded-xl border border-slate-200/80 bg-slate-50/70">
+        <div><label for="ml-name">Family / Visitor Name</label><input id="ml-name" name="name" required placeholder="e.g. Sarah & David R." class="member-input"></div>
+        <div><label for="ml-email">Email</label><input id="ml-email" name="email" type="email" required placeholder="family@example.com" class="member-input"></div>
+        <div class="member-form-span2"><label for="ml-msg">Notes / Prayer Request / Interest</label><textarea id="ml-msg" name="message" rows="2" required placeholder="Visited Sunday 11am, interested in youth ministry…" class="member-input"></textarea></div>
+        <div class="member-form-span2 flex gap-2"><button type="submit" class="member-btn-primary">Save Inquiry</button><button type="button" id="member-add-lead-cancel" class="member-btn-secondary">Cancel</button></div>
+      </form>
       ${myLeads.length ? myLeads.map((l) => {
         const safeId = escHtml(l.id);
         const safeName = escHtml(l.name || 'Visitor');
@@ -956,7 +1061,57 @@
             <button type="button" class="member-btn-secondary" onclick="viewLeadDetail('${safeId}')">Details</button>
           </div>
         </div>`;
-      }).join('') : '<div class="member-empty">No leads for this filter.</div>'}`;
+      }).join('') : `<div class="member-empty space-y-3"><p>${q ? 'No leads match "' + escHtml(q) + '".' : 'No inquiries yet for this filter. Share your directory profile or log Sunday visitor cards here.'}</p><div class="flex flex-wrap justify-center gap-2"><button type="button" onclick="copyMyListingLink()" class="member-btn-primary !text-xs">Copy My Directory Link</button><button type="button" onclick="switchMemberTab(15,'events',{userInitiated:true})" class="member-btn-secondary !text-xs">Promote an Event →</button></div></div>`}`;
+
+    el.querySelector('#member-leads-search')?.addEventListener('input', (ev) => {
+      leadsSearchQuery = ev.target.value || '';
+      renderLeads(client);
+      const inp = document.getElementById('member-leads-search');
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    });
+    const manForm = el.querySelector('#member-manual-lead-form');
+    el.querySelector('#member-add-lead-toggle')?.addEventListener('click', () => manForm?.classList.toggle('hidden'));
+    el.querySelector('#member-add-lead-cancel')?.addEventListener('click', () => manForm?.classList.add('hidden'));
+    manForm?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(manForm);
+      const newLead = {
+        id: 'lead-' + Date.now(),
+        date: new Date().toISOString(),
+        name: String(fd.get('name') || '').trim(),
+        email: String(fd.get('email') || '').trim(),
+        message: String(fd.get('message') || '').trim(),
+        church: client.name || 'Your Church',
+        churchEmail: (client.email || '').toLowerCase(),
+        status: 'new',
+      };
+      const leads = JSON.parse(localStorage.getItem('urdfw_leads') || '[]');
+      leads.unshift(newLead);
+      localStorage.setItem('urdfw_leads', JSON.stringify(leads));
+      if (apiLeadsCache) {
+        apiLeadsCache.unshift({ id: newLead.id, name: newLead.name, email: newLead.email, message: newLead.message, status: 'new', created_at: newLead.date, church_email: newLead.churchEmail });
+      }
+      global.URDFWPlatform?.portalToast?.('Visitor inquiry saved to Leads & CRM.');
+      renderLeads(client);
+      renderOverview(client);
+      updateQuickStats(client);
+    });
+    el.querySelector('#member-export-leads-csv')?.addEventListener('click', () => {
+      const rows = getMyLeads(client);
+      if (!rows.length) { global.URDFWPlatform?.portalToast?.('No leads to export yet.'); return; }
+      const P = global.URDFWPlatform;
+      if (P?.exportCSV) P.exportCSV(rows, 'church-leads.csv');
+      else {
+        const csv = 'Name,Email,Status,Date,Message\n' + rows.map((r) => [r.name, r.email, r.status, r.date, r.message].map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'church-leads.csv';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+      P?.portalToast?.('Leads exported as CSV.');
+    });
   }
 
   async function replyToLead(leadId) {
@@ -1044,12 +1199,40 @@
     const id = tabId || TAB_MAP[n];
     const sidebar = document.getElementById('member-sidebar-nav');
     if (sidebar && id) {
+      let activeMain = null;
       sidebar.querySelectorAll('[data-member-tab]').forEach((b) => {
         const isCurrent = b.dataset.memberTab === id;
         b.classList.toggle('active', isCurrent);
-        if (isCurrent) b.setAttribute('aria-current', 'page');
-        else b.removeAttribute('aria-current');
+        if (isCurrent) {
+          b.setAttribute('aria-current', 'page');
+          if (!b.closest('#member-recent-group')) activeMain = b;
+        } else {
+          b.removeAttribute('aria-current');
+        }
       });
+      if (activeMain && typeof activeMain.scrollIntoView === 'function') {
+        activeMain.scrollIntoView({ block: 'nearest' });
+      }
+      // Track recent tabs in sidebar
+      if (MEMBER_TAB_LABELS[id]) {
+        let rec = [];
+        try { rec = JSON.parse(localStorage.getItem('urdfw_member_recent_tabs') || '[]'); } catch { rec = []; }
+        rec = [id, ...rec.filter((t) => t !== id && MEMBER_TAB_LABELS[t])].slice(0, 3);
+        localStorage.setItem('urdfw_member_recent_tabs', JSON.stringify(rec));
+        const rGrp = document.getElementById('member-recent-group');
+        const rHost = document.getElementById('member-recent-tabs');
+        if (rGrp && rHost) {
+          if (rec.length >= 2) {
+            rGrp.classList.remove('hidden');
+            rHost.innerHTML = rec.map((tid) => {
+              const ico = sidebar.querySelector(`.member-nav-group:not(#member-recent-group) [data-member-tab="${tid}"] i`)?.className || 'fa-solid fa-clock-rotate-left';
+              return `<button type="button" class="member-drawer-link !py-1.5 !text-[0.78rem]${tid === id ? ' active' : ''}" data-member-tab="${tid}" title="${escHtml(MEMBER_TAB_LABELS[tid])}"><i class="${escHtml(ico)}" aria-hidden="true"></i><span class="member-hide-collapsed truncate">${escHtml(MEMBER_TAB_LABELS[tid])}</span></button>`;
+            }).join('');
+          } else {
+            rGrp.classList.add('hidden');
+          }
+        }
+      }
     }
 
     const crumb = document.getElementById('member-breadcrumb-current');
@@ -1074,8 +1257,8 @@
         }
       });
     }
-    if (opts.userInitiated && window.scrollY > 80) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (opts.userInitiated && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }
 
@@ -1262,6 +1445,9 @@
     document.getElementById('member-drawer-backdrop')?.addEventListener('click', () => {
       document.getElementById('dashboard-main')?.classList.remove('drawer-open');
     });
+    document.getElementById('member-drawer-close')?.addEventListener('click', () => {
+      document.getElementById('dashboard-main')?.classList.remove('drawer-open');
+    });
   });
 
   global.getRelevantLeadsCount = getRelevantLeadsCount;
@@ -1273,6 +1459,7 @@
   global.updatePaymentAmount = updatePaymentAmount;
   global.saveMyListing = saveMyListing;
   global.previewMyListing = previewMyListing;
+  global.copyMyListingLink = copyMyListingLink;
   async function openBillingPortal() {
     const P = global.URDFWPlatform;
     try {

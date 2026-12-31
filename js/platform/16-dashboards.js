@@ -209,7 +209,7 @@
         <div class="border rounded-2xl p-3 text-sm ${n.read ? '' : 'bg-sky-50'}">
           <div class="font-medium text-xs">${n.subject || n.text || 'Notification'}</div>
           <div class="text-[10px] text-slate-400 mt-1">${new Date(n.at || Date.now()).toLocaleString()}</div>
-        </div>`).join('') : '<p class="text-sm text-slate-500">You are up to date. Welcome messages and billing reminders appear here.</p>'}
+        </div>`).join('') : '<div class="rounded-2xl border border-dashed p-5 text-center space-y-2.5"><p class="text-sm text-slate-500">You are all caught up! Welcome messages, claim updates, and billing alerts appear here.</p><div class="flex justify-center gap-2"><button type="button" onclick="window.switchMemberTab && window.switchMemberTab(6,\'messages\',{userInitiated:true})" class="px-3.5 py-1.5 bg-[#0369a1] text-white rounded-xl text-xs font-semibold">Open Messages →</button><button type="button" onclick="window.switchMemberTab && window.switchMemberTab(4,\'leads\',{userInitiated:true})" class="px-3.5 py-1.5 border rounded-xl text-xs font-semibold">Check Leads</button></div></div>'}
       </div>
       <button type="button" id="member-mark-read" class="mt-4 text-xs px-3 py-1.5 border rounded-lg">Mark all read</button>`;
 

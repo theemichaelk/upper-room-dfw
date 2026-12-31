@@ -67,6 +67,9 @@ assert(dashboardsJs.includes('admin-analytics-export') && dashboardsJs.includes(
 assert(read('js/platform/18-portal.js').includes('portal-stat-btn'), '18-portal.js admin quick-stats cards must be clickable jump buttons');
 assert(read('js/analytics-live.js').includes('Optimize My Listing'), 'analytics-live.js must render actionable empty state when 14-day leads are empty');
 assert(memberHtml.includes('id="member-shortcuts-modal"') && memberJs.includes('member-shortcuts-btn'), 'Member portal missing keyboard shortcuts modal');
+assert(memberHtml.includes('id="member-active-plan-bar"') && memberHtml.includes('id="member-drawer-close"') && memberHtml.includes('id="member-recent-tabs"'), 'member-dashboard.html missing active billing bar, mobile drawer close, or recent tabs');
+assert(!memberJs.includes('Math.random() * 30'), 'member-dashboard.js must use real interactive training quizzes instead of Math.random()');
+assert(memberJs.includes('copyMyListingLink') && memberJs.includes('member-manual-lead-form'), 'member-dashboard.js missing Copy Listing Link or manual lead logging');
 assert(memberJs.includes('waitForPlatformAuth'), 'member-dashboard.js must wait for platform API auth before falling back to local login');
 assert(read('js/platform/26-blog-admin.js').includes("fetch('/feed.xml'"), '26-blog-admin.js must verify live CDN /feed.xml and /sitemap.xml status');
 assert(read('js/platform/11-integrations.js').includes('aria-label="Your list ID"'), '11-integrations.js inputs must have aria-label');

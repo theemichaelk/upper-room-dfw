@@ -112,9 +112,14 @@
     <aside class="member-drawer" id="member-sidebar" aria-label="Church partner navigation">
       <div class="member-drawer-top">
         <span class="member-drawer-head member-hide-collapsed">Church Portal</span>
-        <button type="button" id="member-collapse-btn" class="member-collapse-btn" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
-          <i class="fa-solid fa-angles-left text-xs" aria-hidden="true"></i>
-        </button>
+        <div class="flex items-center gap-1">
+          <button type="button" id="member-collapse-btn" class="member-collapse-btn" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+            <i class="fa-solid fa-angles-left text-xs" aria-hidden="true"></i>
+          </button>
+          <button type="button" id="member-drawer-close" class="member-drawer-close" aria-label="Close navigation menu" title="Close menu">
+            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
       <div class="member-drawer-filter-wrap member-hide-collapsed">
         <label class="relative flex items-center">
@@ -124,6 +129,10 @@
         </label>
       </div>
       <nav id="member-sidebar-nav" class="member-drawer-nav" aria-label="Member portal sections">
+        <div id="member-recent-group" class="member-nav-group hidden member-hide-collapsed">
+          <div class="member-nav-group-title">Recent</div>
+          <div id="member-recent-tabs" class="flex flex-col gap-0.5"></div>
+        </div>
         <div class="member-nav-group">
           <div class="member-nav-group-title member-hide-collapsed">Core</div>
           <button type="button" class="member-drawer-link active" data-member-tab="overview" aria-current="page" title="Overview"><i class="fa-solid fa-gauge" aria-hidden="true"></i><span class="member-hide-collapsed truncate">Overview</span></button>
@@ -176,6 +185,7 @@
           </div>
         </div>
         <div class="member-command-meta">
+          <a id="member-live-church-link" href="directory.html" target="_blank" rel="noopener" class="member-live-link" title="Open your live church listing"><i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i><span>Live Listing</span></a>
           <span id="status-pill" class="member-pill"></span>
           <span id="member-dash-api-status"></span>
           <button type="button" id="member-shortcuts-btn" class="member-icon-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><i class="fa-regular fa-keyboard" aria-hidden="true"></i></button>
@@ -228,6 +238,18 @@
               <ul><li>Featured + homepage rotation</li><li>Advanced analytics &amp; priority calls</li><li>Custom landing + SEO &amp; multi-location</li></ul>
             </button>
           </div>
+          <div id="member-active-plan-bar" class="member-active-plan-bar hidden">
+            <div class="member-active-plan-info">
+              <span class="member-active-plan-dot" aria-hidden="true"></span>
+              <span id="member-active-plan-text">Subscription active</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="member-billing-portal" class="member-btn-primary" onclick="openBillingPortal()">
+                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Manage Subscription
+              </button>
+              <a href="pricing.html" class="member-btn-secondary">Compare Plans</a>
+            </div>
+          </div>
           <div id="payment-form" class="member-pay-form hidden">
             <select id="payment-plan" aria-label="Selected subscription plan" class="hidden" onchange="updatePaymentAmount()">
               <option value="29">Standard</option>
@@ -260,9 +282,7 @@
             <button type="button" onclick="processPayment()" class="member-btn-primary">
               <i class="fa-solid fa-lock" aria-hidden="true"></i> <span id="charge-btn-text">Charge $29.00</span>
             </button>
-            <button type="button" id="member-billing-portal" class="member-btn-secondary mt-2 hidden" onclick="openBillingPortal()">
-              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Manage subscription
-            </button>
+
           </div>
           <div id="member-platform-invoices"></div>
           <h3 class="member-subhead">Payment history</h3>
@@ -305,6 +325,7 @@
                 <button type="submit" class="member-btn-primary">Save listing</button>
                 <button type="button" id="ai-optimize-btn" onclick="optimizeMyListingWithAI()" class="member-btn-secondary"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Optimize with AI</button>
                 <button type="button" onclick="previewMyListing()" class="member-btn-secondary">Preview in directory</button>
+                <button type="button" onclick="copyMyListingLink()" class="member-btn-secondary"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copy Link</button>
               </div>
                           <div id="ai-optimize-result" class="member-form-span2 hidden"></div>
             </form>
