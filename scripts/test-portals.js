@@ -67,6 +67,10 @@ assert(dashboardsJs.includes('admin-analytics-export') && dashboardsJs.includes(
 assert(read('js/platform/18-portal.js').includes('portal-stat-btn'), '18-portal.js admin quick-stats cards must be clickable jump buttons');
 assert(read('js/analytics-live.js').includes('Optimize My Listing'), 'analytics-live.js must render actionable empty state when 14-day leads are empty');
 assert(memberHtml.includes('id="member-shortcuts-modal"') && memberJs.includes('member-shortcuts-btn'), 'Member portal missing keyboard shortcuts modal');
+assert(memberJs.includes('waitForPlatformAuth'), 'member-dashboard.js must wait for platform API auth before falling back to local login');
+assert(read('js/platform/26-blog-admin.js').includes("fetch('/feed.xml'"), '26-blog-admin.js must verify live CDN /feed.xml and /sitemap.xml status');
+assert(read('js/platform/11-integrations.js').includes('aria-label="Your list ID"'), '11-integrations.js inputs must have aria-label');
+assert(read('js/platform/30-social-connect.js').includes('aria-label="Optional link'), '30-social-connect.js publish inputs must have aria-label');
 for (const legal of ['privacy-policy.html', 'terms-of-service.html']) {
   const h1s = (read(legal).match(/<h1\b/gi) || []).length;
   assert(h1s === 1, `${legal} must have exactly 1 <h1> (found ${h1s})`);

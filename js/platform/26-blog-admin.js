@@ -30,6 +30,26 @@
     const inv = audit.inventory || {};
     const caps = audit.capabilities || {};
 
+    // Verify live CDN /feed.xml & /sitemap.xml when container-side disk check reports 0/missing
+    let liveFeedOk = !!caps.blogRss;
+    let liveSitemapOk = !!caps.sitemap;
+    let liveSitemapCount = inv.sitemapUrls || 0;
+    if (!liveFeedOk || !liveSitemapOk || !liveSitemapCount) {
+      try {
+        const [fRes, sRes] = await Promise.all([
+          !liveFeedOk ? fetch('/feed.xml', { method: 'HEAD' }).catch(() => null) : null,
+          (!liveSitemapOk || !liveSitemapCount) ? fetch('/sitemap.xml').catch(() => null) : null,
+        ]);
+        if (fRes?.ok) liveFeedOk = true;
+        if (sRes?.ok) {
+          liveSitemapOk = true;
+          const xml = await sRes.text().catch(() => '');
+          const locs = (xml.match(/<loc>/gi) || []).length;
+          if (locs > 0) liveSitemapCount = locs;
+        }
+      } catch { /* ignore */ }
+    }
+
     el.innerHTML = `
       <div class="space-y-4">
         <div class="grid md:grid-cols-3 gap-4">
@@ -37,13 +57,13 @@
             <h3 class="font-semibold mb-2"><i class="fa-solid fa-rss text-orange-600 mr-1"></i> RSS Feed</h3>
             <p class="text-xs text-slate-500 mb-2">Public feed for blog subscribers and search engines.</p>
             <a href="/feed.xml" target="_blank" rel="noopener" class="text-sky-700 text-xs font-mono break-all">/feed.xml</a>
-            <div class="mt-2 text-xs ${caps.blogRss ? 'text-emerald-700' : 'text-amber-700'}">${caps.blogRss ? '✓ Live on server' : 'Missing — run rebuild'}</div>
+            <div class="mt-2 text-xs ${liveFeedOk ? 'text-emerald-700' : 'text-amber-700'}">${liveFeedOk ? '✓ Live on CDN' : 'Missing — run rebuild'}</div>
           </div>
           <div class="bg-white border rounded-3xl p-5 text-sm">
             <h3 class="font-semibold mb-2"><i class="fa-solid fa-sitemap text-sky-600 mr-1"></i> Sitemap</h3>
-            <p class="text-xs text-slate-500 mb-2">${inv.sitemapUrls || 0} URLs indexed including blog posts.</p>
+            <p class="text-xs text-slate-500 mb-2">${liveSitemapCount} URLs indexed including blog posts.</p>
             <a href="/sitemap.xml" target="_blank" rel="noopener" class="text-sky-700 text-xs font-mono">/sitemap.xml</a>
-            <div class="mt-2 text-xs ${caps.sitemap ? 'text-emerald-700' : 'text-amber-700'}">${caps.sitemap ? '✓ Live' : 'Missing'}</div>
+            <div class="mt-2 text-xs ${liveSitemapOk ? 'text-emerald-700' : 'text-amber-700'}">${liveSitemapOk ? '✓ Live on CDN' : 'Missing'}</div>
           </div>
           <div class="bg-white border rounded-3xl p-5 text-sm">
             <h3 class="font-semibold mb-2"><i class="fa-solid fa-newspaper text-violet-600 mr-1"></i> Blog Posts</h3>
@@ -78,7 +98,7 @@
             </table>
           </div>
           <p class="text-[11px] text-slate-500 mt-3">Edit <code>data/blog-posts.json</code> below or use Page Lifecycle for HTML paths. Run <strong>Save &amp; Rebuild</strong> to regenerate blog pages, RSS, and sitemap.</p>
-          <textarea id="cs-blog-json" rows="12" class="w-full mt-2 border rounded-xl p-3 font-mono text-[10px]">${esc(JSON.stringify(blog, null, 2))}</textarea>
+          <textarea id="cs-blog-json" rows="12" class="w-full mt-2 border rounded-xl p-3 font-mono text-[10px]" aria-label="cs blog json">${esc(JSON.stringify(blog, null, 2))}</textarea>
           <button type="button" id="cs-save-blog" class="mt-2 px-4 py-2 bg-[#0369a1] text-white rounded-xl text-xs">Save Blog JSON</button>
           <div id="cs-blog-status" class="text-xs text-slate-500 mt-2"></div>
         </div>
@@ -99,14 +119,14 @@
             </div>
           </div>
           <div class="flex gap-2 mt-2 flex-wrap">
-            <input type="text" id="cs-pc-docs-q" placeholder="Search project .md docs or specialist playbooks (e.g. Stripe webhooks, local SEO)…" class="flex-1 min-w-[14rem] border rounded-xl px-3 py-1.5 text-xs">
+            <input type="text" id="cs-pc-docs-q" placeholder="Search project .md docs or specialist playbooks (e.g. Stripe webhooks, local SEO)…" class="flex-1 min-w-[14rem] border rounded-xl px-3 py-1.5 text-xs" aria-label="Search project .md docs or specialist playbooks (e.g. Stripe webhooks, local SEO)…">
             <button type="button" id="cs-pc-docs-btn" class="px-3 py-1.5 bg-slate-800 text-white rounded-xl text-xs">Search .md Docs</button>
             <button type="button" id="cs-pc-playbooks-btn" class="px-3 py-1.5 bg-indigo-700 text-white rounded-xl text-xs">Search Playbooks</button>
             <button type="button" id="cs-ops-copilot-btn" class="px-3 py-1.5 bg-violet-700 text-white rounded-xl text-xs">Ask Ops Copilot</button>
           </div>
           <div class="flex gap-2 mt-2 flex-wrap pt-2 border-t border-slate-100">
-            <input type="text" id="cs-seo-topic" placeholder="SEO Copilot topic (e.g. Youth ministry churches)" class="flex-1 min-w-[12rem] border rounded-xl px-3 py-1.5 text-xs">
-            <input type="text" id="cs-seo-city" placeholder="City (e.g. Frisco)" value="Dallas-Fort Worth" class="w-40 border rounded-xl px-3 py-1.5 text-xs">
+            <input type="text" id="cs-seo-topic" placeholder="SEO Copilot topic (e.g. Youth ministry churches)" class="flex-1 min-w-[12rem] border rounded-xl px-3 py-1.5 text-xs" aria-label="SEO Copilot topic (e.g. Youth ministry churches)">
+            <input type="text" id="cs-seo-city" placeholder="City (e.g. Frisco)" value="Dallas-Fort Worth" class="w-40 border rounded-xl px-3 py-1.5 text-xs" aria-label="City (e.g. Frisco)">
             <button type="button" id="cs-seo-copilot-btn" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-xs">Generate SEO Brief</button>
           </div>
           <div id="cs-pc-output" class="text-xs text-slate-600 mt-3 space-y-1.5"></div>

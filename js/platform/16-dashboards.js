@@ -63,7 +63,7 @@
             <div><label class="text-xs font-medium">Display Name</label>
               <input name="name" value="${(user.name || '').replace(/"/g, '&quot;')}" class="w-full border rounded-2xl px-4 py-2" aria-label="name"></div>
             <div><label class="text-xs font-medium">Email</label>
-              <input value="${user.email}" disabled class="w-full border rounded-2xl px-4 py-2 bg-slate-50"></div>
+              <input value="${user.email}" disabled aria-label="Account email" class="w-full border rounded-2xl px-4 py-2 bg-slate-50"></div>
             <div><label class="text-xs font-medium">Area</label>
               <input name="area" value="${(client?.area || user.area || '').replace(/"/g, '&quot;')}" class="w-full border rounded-2xl px-4 py-2" aria-label="area"></div>
             <div><label class="text-xs font-medium">Membership</label>

@@ -117,14 +117,14 @@
               ${(state.connected || []).length
                 ? state.connected.map((c) => `
                   <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border bg-white text-[11px] cursor-pointer">
-                    <input type="checkbox" name="platforms" value="${esc(c.key)}" checked>
+                    <input type="checkbox" name="platforms" value="${esc(c.key)}" checked aria-label="platforms">
                     <i class="${esc(c.icon)} text-sky-700" aria-hidden="true"></i> ${esc(c.label)}
                   </label>
                 `).join('')
                 : '<span class="text-slate-500">Connect at least one social platform above to syndicate posts.</span>'}
             </div>
-            <textarea name="message" rows="2" required placeholder="Announcement, Sunday event invite, or new DFW Faith Guide summary…" class="w-full border rounded-xl px-3 py-2 bg-white text-xs"></textarea>
-            <input name="url" type="url" placeholder="Optional link (e.g. https://upperroomdfw.com/events.html)" class="w-full border rounded-xl px-3 py-1.5 bg-white text-xs">
+            <textarea name="message" rows="2" required placeholder="Announcement, Sunday event invite, or new DFW Faith Guide summary…" class="w-full border rounded-xl px-3 py-2 bg-white text-xs" aria-label="Announcement, Sunday event invite, or new DFW Faith Guide summary…"></textarea>
+            <input name="url" type="url" placeholder="Optional link (e.g. https://upperroomdfw.com/events.html)" class="w-full border rounded-xl px-3 py-1.5 bg-white text-xs" aria-label="Optional link (e.g. https://upperroomdfw.com/events.html)">
             <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white font-semibold">Dispatch Social Publish Event</button>
             <div data-social-pub-out class="text-[11px] text-slate-600" aria-live="polite"></div>
           </form>

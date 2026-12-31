@@ -281,7 +281,23 @@
     const btnHtml = btn?.innerHTML;
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing in…'; }
 
-    const P = global.URDFWPlatform;
+    async function waitForPlatformAuth(maxMs) {
+      const start = Date.now();
+      while (Date.now() - start < maxMs) {
+        const inst = global.URDFWPlatform;
+        if (inst?.api?.auth?.loginMember) {
+          const onProd = /upperroomdfw\.com|amplifyapp\.com|cloudfront\.net/i.test(location.hostname || '');
+          if (onProd && inst.apiConfig?.mode !== 'remote' && typeof inst.detectRemoteApi === 'function') {
+            try { await inst.detectRemoteApi(); } catch { /* ignore */ }
+          }
+          return inst;
+        }
+        await new Promise((r) => setTimeout(r, 80));
+      }
+      return global.URDFWPlatform;
+    }
+
+    const P = await waitForPlatformAuth(4000);
     let client;
     let res = null;
 

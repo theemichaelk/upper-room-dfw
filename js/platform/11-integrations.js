@@ -223,9 +223,9 @@
       const cfg = cfgAll[p] || {};
       return `<form class="member-int-form border rounded-2xl p-4 text-xs space-y-2" data-provider="${p}">
         <div class="font-semibold capitalize">${p}</div>
-        <input name="listId" value="${(cfg.listId || '').replace(/"/g, '&quot;')}" placeholder="Your list ID" class="w-full border rounded-lg px-2 py-1.5">
-        <input name="apiKey" type="password" placeholder="${cfg.apiKeySet ? 'Saved (' + (cfg.apiKey || '••••') + ') — enter to replace' : 'Your API key'}" class="w-full border rounded-lg px-2 py-1.5">
-        <label class="flex items-center gap-2"><input type="checkbox" name="enabled" ${cfg.enabled ? 'checked' : ''}> Enabled</label>
+        <input name="listId" value="${(cfg.listId || '').replace(/"/g, '&quot;')}" placeholder="Your list ID" class="w-full border rounded-lg px-2 py-1.5" aria-label="Your list ID">
+        <input name="apiKey" type="password" placeholder="${cfg.apiKeySet ? 'Saved (' + (cfg.apiKey || '••••') + ') — enter to replace' : 'Your API key'}" class="w-full border rounded-lg px-2 py-1.5" aria-label="apiKey">
+        <label class="flex items-center gap-2"><input type="checkbox" name="enabled" ${cfg.enabled ? 'checked' : ''} aria-label="enabled"> Enabled</label>
         <button type="submit" class="w-full py-1.5 bg-[#0369a1] text-white rounded-lg">Save my ${p} key</button>
       </form>`;
     }).join('');
@@ -257,9 +257,9 @@
     container.innerHTML = `
       <form id="urdfw-contact-owner" class="space-y-3 text-sm border rounded-xl p-4">
         <div class="font-semibold">Contact ${listing.name || 'Listing Owner'}</div>
-        <input name="name" required placeholder="Your name" class="w-full border rounded px-3 py-2">
-        <input name="email" type="email" required placeholder="Your email" class="w-full border rounded px-3 py-2">
-        <textarea name="message" required rows="3" placeholder="Message..." class="w-full border rounded px-3 py-2"></textarea>
+        <input name="name" required placeholder="Your name" class="w-full border rounded px-3 py-2" aria-label="Your name">
+        <input name="email" type="email" required placeholder="Your email" class="w-full border rounded px-3 py-2" aria-label="Your email">
+        <textarea name="message" required rows="3" placeholder="Message..." class="w-full border rounded px-3 py-2" aria-label="Message..."></textarea>
         <div class="g-recaptcha-placeholder text-xs text-slate-400 border rounded px-2 py-1">reCAPTCHA verified (demo)</div>
         <button type="submit" class="px-4 py-2 bg-[#0369a1] text-white rounded-lg">Send Message</button>
       </form>`;
